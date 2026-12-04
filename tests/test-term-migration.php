@@ -270,7 +270,12 @@ class Test_Term_Migration extends Custom_Permalinks_TestCase {
 		$this->finish_migration();
 		$parent = self::factory()->category->create_and_get( array( 'slug' => 'shop' ) );
 		$child  = self::factory()->category->create_and_get( array( 'slug' => 'shoes' ) );
-		$saves  = array(
+
+		// Two posts, one per page, so page 2 exists.
+		update_option( 'posts_per_page', 1 );
+		self::factory()->post->create_many( 2, array( 'post_category' => array( $child->term_id ) ) );
+
+		$saves = array(
 			array( $parent->term_id, 'shop/', 'shop' ),
 			array( $child->term_id, 'shop/shoes/', 'shoes' ),
 		);
@@ -287,6 +292,7 @@ class Test_Term_Migration extends Custom_Permalinks_TestCase {
 
 		$this->go_to( home_url( '/shop/shoes/page/2/' ) );
 		$this->assertSame( $child->term_id, get_queried_object_id() );
+		$this->assertSame( 2, (int) get_query_var( 'paged' ) );
 
 		$this->go_to( home_url( '/shop/' ) );
 		$this->assertSame( $parent->term_id, get_queried_object_id() );
