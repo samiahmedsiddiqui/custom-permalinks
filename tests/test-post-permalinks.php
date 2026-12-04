@@ -193,4 +193,54 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 
 		$this->assertSame( 0, url_to_postid( home_url( '/custom/post-path/' ) ) );
 	}
+
+	/**
+	 * Save a custom permalink the way the edit screen does.
+	 *
+	 * @param int    $post_id   Post ID.
+	 * @param string $permalink Requested custom permalink.
+	 *
+	 * @return string Saved custom permalink.
+	 */
+	private function save_requested_permalink( $post_id, $permalink ) {
+		$_REQUEST['custom_permalink'] = $permalink;
+		try {
+			wp_update_post(
+				array(
+					'ID'           => $post_id,
+					'post_content' => 'Updated',
+				)
+			);
+		} finally {
+			unset( $_REQUEST['custom_permalink'] );
+		}
+
+		return get_post_meta( $post_id, 'custom_permalink', true );
+	}
+
+	/**
+	 * An attachment with the same slug doesn't add a number to the permalink.
+	 */
+	public function test_attachment_slug_does_not_suffix_permalink() {
+		self::factory()->attachment->create(
+			array(
+				'post_name'      => 'shared-slug',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'shared-slug/', $this->save_requested_permalink( $post_id, 'shared-slug/' ) );
+		$this->assertSame( 'blog/shared-slug/', $this->save_requested_permalink( $post_id, 'blog/shared-slug/' ) );
+	}
+
+	/**
+	 * Another post's original permalink still adds a number to the permalink.
+	 */
+	public function test_other_post_permalink_suffixes_permalink() {
+		self::factory()->post->create( array( 'post_name' => 'taken-slug' ) );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'taken-slug-2/', $this->save_requested_permalink( $post_id, 'taken-slug/' ) );
+	}
 }
