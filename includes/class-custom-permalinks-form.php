@@ -45,11 +45,6 @@ class Custom_Permalinks_Form {
 	 * @return void
 	 */
 	public function init() {
-		/*
-		 * JS file suffix (version number with extension).
-		 */
-		$this->js_file_suffix = '-' . CUSTOM_PERMALINKS_VERSION . '.min.js';
-
 		add_action( 'add_meta_boxes', array( $this, 'permalink_edit_box' ), 10, 2 );
 		add_action( 'save_post', array( $this, 'save_post' ), 10, 3 );
 		add_action( 'pmxi_saved_post', array( $this, 'pmxi_post_permalink' ), 10, 3 );
