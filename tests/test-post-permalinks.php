@@ -195,6 +195,46 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A turned-off post type keeps its existing permalink and ignores edits.
+	 */
+	public function test_disabled_post_type_keeps_existing_permalink() {
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $post_id, 'kept/path/' );
+		update_option( Custom_Permalinks_Form::DISABLED_POST_TYPES_OPTION, array( 'post' ) );
+
+		$this->assertSame( 'kept/path/', $this->save_requested_permalink( $post_id, 'new/path/' ) );
+
+		$this->go_to( home_url( '/kept/path/' ) );
+		$this->assertSame( $post_id, get_queried_object_id() );
+		$this->assertSame( home_url( '/kept/path/' ), get_permalink( $post_id ) );
+	}
+
+	/**
+	 * Permalinks are only generated from the structure for turned-on post types.
+	 */
+	public function test_disabled_post_type_skips_generation() {
+		update_option( 'custom_permalinks_post_types_settings', array( 'post' => 'blog/%postname%/' ) );
+
+		$enabled_id = self::factory()->post->create( array( 'post_name' => 'enabled-post' ) );
+		$this->assertSame( 'blog/enabled-post/', get_post_meta( $enabled_id, 'custom_permalink', true ) );
+
+		update_option( Custom_Permalinks_Form::DISABLED_POST_TYPES_OPTION, array( 'post' ) );
+		$disabled_id = self::factory()->post->create( array( 'post_name' => 'disabled-post' ) );
+		$this->assertSame( '', get_post_meta( $disabled_id, 'custom_permalink', true ) );
+	}
+
+	/**
+	 * Only the listed post types are turned off.
+	 */
+	public function test_is_post_type_enabled() {
+		$this->assertTrue( Custom_Permalinks_Form::is_post_type_enabled( 'post' ) );
+
+		update_option( Custom_Permalinks_Form::DISABLED_POST_TYPES_OPTION, array( 'product' ) );
+		$this->assertTrue( Custom_Permalinks_Form::is_post_type_enabled( 'post' ) );
+		$this->assertFalse( Custom_Permalinks_Form::is_post_type_enabled( 'product' ) );
+	}
+
+	/**
 	 * Save a custom permalink the way the edit screen does.
 	 *
 	 * @param int    $post_id   Post ID.

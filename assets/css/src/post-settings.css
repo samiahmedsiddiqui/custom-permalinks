@@ -73,11 +73,22 @@ form#custom-permalinks-post-settings .permalink-tags ul.avaliable-tag button.act
 	width: 100%;
 }
 
-#custom-permalinks-post-settings .form-table td:last-child {
+#custom-permalinks-post-settings .form-table .post-type-structure {
 	display: flex;
 	gap: 24px;
 	align-items: center;
 	margin: 0;
+}
+
+#custom-permalinks-post-settings .form-table input.post-settings-input[readonly] {
+	background: #f0f0f1;
+	color: #646970;
+}
+
+#custom-permalinks-post-settings .form-table label.post-type-toggle {
+	display: block;
+	margin-top: 6px;
+	font-weight: 400;
 }
 
 form#custom-permalinks-post-settings p.submit {

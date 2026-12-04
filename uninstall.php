@@ -19,6 +19,7 @@ delete_option( 'custom_permalinks_term_migration' );
 delete_transient( 'custom_permalinks_term_migration_lock' );
 wp_clear_scheduled_hook( 'custom_permalinks_migrate_terms' );
 delete_option( 'custom_permalinks_post_types_settings' );
+delete_option( 'custom_permalinks_disabled_post_types' );
 
 $wp_role = get_role( 'administrator' );
 if ( ! empty( $wp_role ) ) {

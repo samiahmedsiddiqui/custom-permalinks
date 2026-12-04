@@ -173,6 +173,7 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * Enhancement:
   * [Category and tag permalinks are now stored in term meta](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/220) instead of one option loaded on every request. Existing permalinks are moved in the background; run `wp custom-permalinks migrate-terms` or use the button on the Taxonomies Permalinks page if WP-Cron is disabled. The old `custom_permalink_table` option is still written for the next few months so downgrading keeps working.
   * Saving a category or tag permalink that another term already uses now shows an error and keeps the previous permalink, instead of silently removing it.
+  * Added an **Enabled** checkbox for each post type on the Post Types Settings page. Turning a post type off hides the permalink box and stops generating permalinks for it; custom permalinks it already has keep working. Post types turned off with the `custom_permalinks_exclude_post_type` filter are now listed as turned off by code instead of being hidden, and their permalink structure is no longer cleared when the settings are saved.
 
 * Bug:
   * Fixed [a `-2` being added to custom permalinks](https://wordpress.org/support/topic/some-url-have-a-2-at-the-end/) when a media file (attachment) had the same slug.

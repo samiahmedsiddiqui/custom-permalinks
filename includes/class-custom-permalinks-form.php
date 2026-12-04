@@ -14,6 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Custom_Permalinks_Form {
 	/**
+	 * Option holding the post types turned off on the settings page.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @var string
+	 */
+	const DISABLED_POST_TYPES_OPTION = 'custom_permalinks_disabled_post_types';
+
+	/**
 	 * JS file suffix extension.
 	 *
 	 * @var string
@@ -116,6 +125,22 @@ class Custom_Permalinks_Form {
 	}
 
 	/**
+	 * Check whether the post type is turned on in the plugin settings.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string $post_type Post type name.
+	 *
+	 * @return bool True unless the post type was turned off.
+	 */
+	public static function is_post_type_enabled( $post_type ) {
+		$disabled = get_option( self::DISABLED_POST_TYPES_OPTION, array() );
+
+		return ! is_array( $disabled ) || ! in_array( $post_type, $disabled, true );
+	}
+
+	/**
 	 * Check whether the permalink can be customized/generates on this post or not.
 	 *
 	 * @since 1.6.0
@@ -171,6 +196,8 @@ class Custom_Permalinks_Form {
 		} elseif ( ! isset( $public_post_types[ $post->post_type ] ) ) {
 			$check_availability = false;
 		} elseif ( '__true' === $exclude_post_types ) {
+			$check_availability = false;
+		} elseif ( ! self::is_post_type_enabled( $post->post_type ) ) {
 			$check_availability = false;
 		} elseif ( is_bool( $exclude_posts ) && $exclude_posts ) {
 			$check_availability = false;
