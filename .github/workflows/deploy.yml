@@ -52,10 +52,10 @@ jobs:
           done
 
           for file in assets/js/script-form assets/js/post-settings; do
-            test -f "$file-$TAG_VERSION.min.js" || { echo "::error::Missing $file-$TAG_VERSION.min.js; run npm run build."; exit 1; }
+            test -f "$file.min.js" || { echo "::error::Missing $file.min.js; run npm run build."; exit 1; }
           done
           for file in assets/css/about-plugins assets/css/post-settings; do
-            test -f "$file-$TAG_VERSION.min.css" || { echo "::error::Missing $file-$TAG_VERSION.min.css; run npm run build."; exit 1; }
+            test -f "$file.min.css" || { echo "::error::Missing $file.min.css; run npm run build."; exit 1; }
           done
 
           echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"

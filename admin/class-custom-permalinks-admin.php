@@ -31,16 +31,6 @@ class Custom_Permalinks_Admin {
 	 * Initializes WordPress hooks.
 	 */
 	public function __construct() {
-		/*
-		 * CSS file suffix (version number with extension).
-		 */
-		$this->css_file_suffix = '-' . CUSTOM_PERMALINKS_VERSION . '.min.css';
-
-		/*
-		 * JS file suffix (version number with extension).
-		 */
-		$this->js_file_suffix = '-' . CUSTOM_PERMALINKS_VERSION . '.min.js';
-
 		add_action( 'admin_init', array( $this, 'privacy_policy' ) );
 		add_action( 'admin_init', array( 'Custom_Permalinks_Settings_Page', 'redirect_old_slug' ) );
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
