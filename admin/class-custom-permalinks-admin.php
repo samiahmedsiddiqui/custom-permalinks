@@ -92,6 +92,14 @@ class Custom_Permalinks_Admin {
 			Custom_Permalinks_Settings_Page::SLUG,
 			array( $this, 'post_settings_page' )
 		);
+		$tools_page               = add_submenu_page(
+			'cp-post-permalinks',
+			__( 'Custom Permalinks Tools', 'custom-permalinks' ),
+			__( 'Tools', 'custom-permalinks' ),
+			Custom_Permalinks_Tools_Page::CAPABILITY,
+			Custom_Permalinks_Tools_Page::SLUG,
+			array( $this, 'tools_page' )
+		);
 		$about_page               = add_submenu_page(
 			'cp-post-permalinks',
 			__( 'About Custom Permalinks', 'custom-permalinks' ),
@@ -101,6 +109,10 @@ class Custom_Permalinks_Admin {
 			array( $this, 'about_plugin' )
 		);
 
+		add_action(
+			'admin_print_scripts-' . $tools_page,
+			array( 'Custom_Permalinks_Tools_Page', 'enqueue' )
+		);
 		add_action(
 			'load-' . $post_permalinks_hook,
 			'Custom_Permalinks_Post_Types_Table::instance'
@@ -205,6 +217,20 @@ class Custom_Permalinks_Admin {
 	 */
 	public function post_settings_page() {
 		Custom_Permalinks_Settings_Page::output();
+
+		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
+	}
+
+	/**
+	 * Shows the tabbed Tools page.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @return void
+	 */
+	public function tools_page() {
+		Custom_Permalinks_Tools_Page::output();
 
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
 	}

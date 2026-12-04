@@ -65,18 +65,23 @@ class Custom_Permalinks {
 	private function includes() {
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-settings.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-terms.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-diagnostics.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-site-health.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-form.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-generate-post-permalinks.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-frontend.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-admin.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types-settings.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-settings-page.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-tools-page.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types-table.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-taxonomies.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-taxonomies-table.php';
 
 		Custom_Permalinks_Terms::init();
+		Custom_Permalinks_Site_Health::init();
+		Custom_Permalinks_Tools_Page::init();
 
 		$cp_form = new Custom_Permalinks_Form();
 		$cp_form->init();
