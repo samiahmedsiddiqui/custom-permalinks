@@ -1,4 +1,6 @@
 # Managed by wp-plugin-tools; changes are overwritten by bin/sync. https://github.com/samiahmedsiddiqui/wp-plugin-tools
+# Tool versions are updated in wp-plugin-tools and arrive through bin/sync, so npm and
+# Composer get security updates only here. GitHub Actions updates stay on.
 version: 2
 
 updates:
@@ -17,6 +19,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Security updates only.
+    open-pull-requests-limit: 0
     labels:
       - dependencies
       - javascript
@@ -31,6 +35,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Security updates only.
+    open-pull-requests-limit: 0
     labels:
       - dependencies
     groups:
