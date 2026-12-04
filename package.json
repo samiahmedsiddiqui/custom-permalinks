@@ -11,7 +11,7 @@
 	},
 	"author": "Sami Ahmed Siddiqui",
 	"engines": {
-		"node": ">=20.19"
+		"node": ">=22.13"
 	},
 	"scripts": {
 		"build": "node build.mjs",
@@ -26,27 +26,14 @@
 		"lint:js:fix": "eslint . --fix"
 	},
 	"devDependencies": {
-		"@wordpress/env": "11.17.0",
-		"@wordpress/eslint-plugin": "27.1.0",
-		"@wordpress/stylelint-config": "26.1.0",
+		"@wordpress/env": "12.3.0",
+		"@wordpress/eslint-plugin": "29.0.0",
+		"@wordpress/stylelint-config": "27.3.0",
 		"esbuild": "0.28.2",
-		"eslint": "10.12.0",
-		"globals": "17.13.0"
+		"eslint": "10.16.0",
+		"globals": "17.15.0"
 	},
 	"overrides": {
-		"@eslint/config-array": {
-			"minimatch": "^11.0.8"
-		},
-		"@typescript-eslint/typescript-estree": {
-			"minimatch": "^11.0.8"
-		},
-		"body-parser": "^1.20.9",
-		"cross-spawn": "^7.1.2",
-		"eslint": {
-			"minimatch": "^11.0.8"
-		},
-		"fast-uri": "^3.1.9",
-		"fast-xml-parser": "^5.12.0",
 		"isomorphic-git": "^1.38.8",
 		"qs": "^6.16.1",
 		"rimraf": {
@@ -55,7 +42,6 @@
 				"minimatch": "^11.0.8"
 			}
 		},
-		"ws": "^8.23.0",
-		"zod": "^4.6.6"
+		"ws": "^8.23.0"
 	}
 }
