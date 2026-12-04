@@ -114,6 +114,14 @@ class Test_Diagnostics extends Custom_Permalinks_TestCase {
 		$this->assertSame( 'recommended', Custom_Permalinks_Site_Health::test_migration()['status'] );
 
 		wp_schedule_single_event( time() + HOUR_IN_SECONDS, Custom_Permalinks_Terms::CRON_HOOK );
-		$this->assertSame( 'good', Custom_Permalinks_Site_Health::test_migration()['status'] );
+		$result = Custom_Permalinks_Site_Health::test_migration();
+
+		// The WordPress test bootstrap turns WP-Cron off, so a scheduled run still can't happen.
+		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+			$this->assertSame( 'recommended', $result['status'] );
+			$this->assertStringContainsString( 'DISABLE_WP_CRON', $result['description'] );
+		} else {
+			$this->assertSame( 'good', $result['status'] );
+		}
 	}
 }
