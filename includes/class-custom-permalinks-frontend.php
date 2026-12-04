@@ -662,62 +662,194 @@ class Custom_Permalinks_Frontend {
 	}
 
 	/**
-	 * Filter to rewrite the query if we have a matching post.
+	 * Show how the plugin would handle a URL, without changing the current request.
 	 *
-	 * @since 0.1.0
+	 * Used by the URL tester on the Tools page.
+	 *
+	 * @since 3.4.0
 	 * @access public
 	 *
-	 * @param array $query The array of requested query variables.
+	 * @param string $url Full URL on this site, or a path.
 	 *
-	 * @return array the URL which has to be parsed.
+	 * @return array {
+	 *     @type string     $error        `other_site` for a URL on another host, else empty.
+	 *     @type string     $path         Decoded path that was matched.
+	 *     @type int        $paged        Page number taken off the path, or 0.
+	 *     @type bool       $ignored      Whether `custom_permalinks_request_ignore` skipped it.
+	 *     @type array|null $match        Result of the permalink lookup, if one matched.
+	 *     @type string     $redirect     Full URL it redirects to, or empty.
+	 *     @type string     $reason       `trailing_slash`, `original` or empty.
+	 *     @type bool       $avoided      Whether `custom_permalinks_avoid_redirect` stopped a redirect.
+	 *     @type int        $native_id    Post ID WordPress itself finds for the URL, or 0.
+	 *     @type int[]      $duplicates   Other posts with the same custom permalink.
+	 * }
 	 */
-	public function parse_request( $query ) {
+	public static function test_url( $url ) {
+		$tester = new self();
+
+		return $tester->resolve( (string) $url );
+	}
+
+	/**
+	 * Resolve a URL for `test_url()`, on a fresh instance so no state leaks.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $url Full URL on this site, or a path.
+	 *
+	 * @return array See `test_url()`.
+	 */
+	private function resolve( $url ) {
+		$result = array(
+			'error'      => '',
+			'path'       => '',
+			'paged'      => 0,
+			'ignored'    => false,
+			'match'      => null,
+			'redirect'   => '',
+			'reason'     => '',
+			'avoided'    => false,
+			'native_id'  => 0,
+			'duplicates' => array(),
+		);
+
+		$parts     = wp_parse_url( trim( $url ) );
+		$home_host = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_array( $parts ) ) {
+			$parts = array();
+		}
+
+		if ( ! empty( $parts['host'] ) && strtolower( $parts['host'] ) !== strtolower( (string) $home_host ) ) {
+			$result['error'] = 'other_site';
+
+			return $result;
+		}
+
+		$home_path = (string) wp_parse_url( home_url(), PHP_URL_PATH );
+		$path      = isset( $parts['path'] ) ? $parts['path'] : '';
+		if ( '' !== $home_path && 0 === strpos( $path, $home_path ) ) {
+			$path = substr( $path, strlen( $home_path ) );
+		}
+
+		$query   = isset( $parts['query'] ) ? '?' . $parts['query'] : '';
+		$request = $this->remove_page_number( rawurldecode( ltrim( $path, '/' ) ) );
+
+		$result['path']  = $request;
+		$result['paged'] = $this->is_paged;
+
+		self::$skip_url_to_postid = true;
+		try {
+			$result['native_id'] = url_to_postid( home_url( '/' . ltrim( $path, '/' ) ) );
+		} finally {
+			self::$skip_url_to_postid = false;
+		}
+
+		if ( '' === $request ) {
+			return $result;
+		}
+
+		if ( '__true' === apply_filters( 'custom_permalinks_request_ignore', $request ) ) {
+			$result['ignored'] = true;
+
+			return $result;
+		}
+
+		$match   = $this->match_request( $request );
+		$request = $match['request'];
+		$target  = null;
+		if ( null !== $match['original_url'] ) {
+			$result['match'] = $match;
+			$target          = $this->slash_redirect_target( $match['found_permalink'], $request );
+			if ( null !== $target ) {
+				$result['reason'] = 'trailing_slash';
+			}
+
+			if ( 'post' === $match['object']['type'] ) {
+				$result['duplicates'] = $this->posts_sharing_permalink( $match['found_permalink'], $match['object']['id'] );
+			}
+		}
+
+		// No custom permalink matched: an original WordPress URL redirects to the custom one.
+		if ( null === $match['original_url'] && $result['native_id'] ) {
+			$custom = get_post_meta( $result['native_id'], 'custom_permalink', true );
+			if ( $custom ) {
+				$original = 'page' === get_post_type( $result['native_id'] )
+					? $this->original_page_link( $result['native_id'] )
+					: $this->original_post_link( $result['native_id'] );
+				$target   = $this->custom_permalink_redirect_target( $request, $custom, $original );
+				if ( null !== $target ) {
+					$result['reason'] = 'original';
+				}
+			}
+		}
+
+		if ( null !== $target ) {
+			$avoid = apply_filters( 'custom_permalinks_avoid_redirect', $request );
+			if ( is_bool( $avoid ) && $avoid ) {
+				$result['avoided'] = true;
+			} else {
+				$result['redirect'] = trailingslashit( home_url() ) . ltrim( $this->add_page_number( $target ), '/' ) . $query;
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Find other posts that use the same custom permalink.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $permalink Custom permalink.
+	 * @param int    $post_id   Post to leave out.
+	 *
+	 * @return int[] Post IDs.
+	 */
+	private function posts_sharing_permalink( $permalink, $post_id ) {
 		global $wpdb;
 
-		if ( isset( $_SERVER['REQUEST_URI'] )
-			&& $_SERVER['REQUEST_URI'] !== $this->request_uri
-		) {
-			$this->request_uri = sanitize_url(
-				wp_unslash( $_SERVER['REQUEST_URI'] )
-			);
-		}
+		$trimmed = trim( $permalink, '/' );
 
-		/*
-		 * Return Query for Sitemap pages.
-		 */
-		$stop_query = $this->exclude_query_proccess( $query );
-		if ( $stop_query ) {
-			// Making it true to avoid redirect if query doesn't needs to be processed.
-			$this->parse_request_status = true;
-			return $query;
-		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Admin URL tester only.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT pm.post_id FROM $wpdb->postmeta AS pm
+				INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
+				WHERE pm.meta_key = 'custom_permalink' AND pm.meta_value IN (%s, %s)
+				AND p.post_status NOT IN ('trash', 'auto-draft', 'inherit') AND pm.post_id != %d",
+				$trimmed,
+				$trimmed . '/',
+				$post_id
+			)
+		);
 
-		/*
-		 * First, search for a matching custom permalink, and if found generate the
-		 * corresponding original URL.
-		 */
+		return array_map( 'intval', $ids );
+	}
+
+	/**
+	 * Find the post or term whose custom permalink matches a request.
+	 *
+	 * Has no side effects, so the URL tester can use it too.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $request Decoded request path, without the page number or query.
+	 *
+	 * @return array {
+	 *     @type string      $request         Request, after Polylang conflict checks.
+	 *     @type string      $found_permalink Matched custom permalink, or empty.
+	 *     @type string|null $original_url    WordPress URL to load instead, or null.
+	 *     @type bool        $exact           Whether the request is the whole permalink.
+	 *     @type array|null  $object          Matched `type`, `id` and `status`.
+	 * }
+	 */
+	private function match_request( $request ) {
 		$original_url = null;
-
-		// Get request URI, strip parameters and /'s.
-		$url     = wp_parse_url( get_bloginfo( 'url' ) );
-		$url     = isset( $url['path'] ) ? $url['path'] : '';
-		$request = ltrim( substr( $this->request_uri, strlen( $url ) ), '/' );
-		$pos     = strpos( $request, '?' );
-		if ( $pos ) {
-			$request = substr( $request, 0, $pos );
-		}
-
-		// Browsers percent-encode non-ASCII paths; match them decoded.
-		$request = rawurldecode( $request );
-		$request = $this->remove_page_number( $request );
-		if ( ! $request ) {
-			return $query;
-		}
-
-		$ignore = apply_filters( 'custom_permalinks_request_ignore', $request );
-		if ( '__true' === $ignore ) {
-			return $query;
-		}
+		$exact        = false;
+		$object       = null;
 
 		if ( defined( 'POLYLANG_VERSION' ) ) {
 			$cp_form = new Custom_Permalinks_Form();
@@ -731,14 +863,19 @@ class Custom_Permalinks_Frontend {
 
 		if ( $posts ) {
 			$found_permalink = rawurldecode( $posts[0]->meta_value );
+			$object          = array(
+				'type'   => 'post',
+				'id'     => (int) $posts[0]->ID,
+				'status' => $posts[0]->post_status,
+			);
 
 			/*
 			 * A post matches our request. Preserve this URL for later use. If it's
 			 * the same as the permalink (no extra stuff).
 			 */
 			if ( trim( $found_permalink, '/' ) === $request_no_slash ) {
-				$this->registered_url = $request;
-				$permalink_matched    = true;
+				$exact             = true;
+				$permalink_matched = true;
 			}
 
 			if ( 'draft' === $posts[0]->post_status
@@ -804,15 +941,13 @@ class Custom_Permalinks_Frontend {
 					}
 				}
 
-				/*
-				 * Preserve this URL for later if it's the same as the permalink (no
-				 * extra stuff).
-				 */
-				if ( $is_exact ) {
-					$this->registered_url = $request;
-				}
-
+				$exact           = $is_exact;
 				$found_permalink = $permalink;
+				$object          = array(
+					'type'   => 'term',
+					'id'     => (int) $term['term_id'],
+					'status' => '',
+				);
 				$term_link       = $this->original_term_link( $term['term_id'] );
 				$original_url    = str_replace(
 					trim( $permalink, '/' ),
@@ -823,6 +958,80 @@ class Custom_Permalinks_Frontend {
 			}
 		}
 
+		return array(
+			'request'         => $request,
+			'found_permalink' => $found_permalink,
+			'original_url'    => $original_url,
+			'exact'           => $exact,
+			'object'          => $object,
+		);
+	}
+
+	/**
+	 * Filter to rewrite the query if we have a matching post.
+	 *
+	 * @since 0.1.0
+	 * @access public
+	 *
+	 * @param array $query The array of requested query variables.
+	 *
+	 * @return array the URL which has to be parsed.
+	 */
+	public function parse_request( $query ) {
+		global $wpdb;
+
+		if ( isset( $_SERVER['REQUEST_URI'] )
+			&& $_SERVER['REQUEST_URI'] !== $this->request_uri
+		) {
+			$this->request_uri = sanitize_url(
+				wp_unslash( $_SERVER['REQUEST_URI'] )
+			);
+		}
+
+		/*
+		 * Return Query for Sitemap pages.
+		 */
+		$stop_query = $this->exclude_query_proccess( $query );
+		if ( $stop_query ) {
+			// Making it true to avoid redirect if query doesn't needs to be processed.
+			$this->parse_request_status = true;
+			return $query;
+		}
+
+		/*
+		 * First, search for a matching custom permalink, and if found generate the
+		 * corresponding original URL.
+		 */
+		$original_url = null;
+
+		// Get request URI, strip parameters and /'s.
+		$url     = wp_parse_url( get_bloginfo( 'url' ) );
+		$url     = isset( $url['path'] ) ? $url['path'] : '';
+		$request = ltrim( substr( $this->request_uri, strlen( $url ) ), '/' );
+		$pos     = strpos( $request, '?' );
+		if ( $pos ) {
+			$request = substr( $request, 0, $pos );
+		}
+
+		// Browsers percent-encode non-ASCII paths; match them decoded.
+		$request = rawurldecode( $request );
+		$request = $this->remove_page_number( $request );
+		if ( ! $request ) {
+			return $query;
+		}
+
+		$ignore = apply_filters( 'custom_permalinks_request_ignore', $request );
+		if ( '__true' === $ignore ) {
+			return $query;
+		}
+
+		$match           = $this->match_request( $request );
+		$request         = $match['request'];
+		$found_permalink = $match['found_permalink'];
+		$original_url    = $match['original_url'];
+		if ( $match['exact'] ) {
+			$this->registered_url = $request;
+		}
 		$this->parse_request_status = false;
 		if ( null !== $original_url ) {
 			$this->parse_request_status = true;
@@ -833,24 +1042,19 @@ class Custom_Permalinks_Frontend {
 			 * contain trailing slash but permalink has trailing slash or vice versa)
 			 * and letter-case issue etc.
 			 */
-			// The form links use, after the trailing slash rule.
-			$canonical_permalink = Custom_Permalinks_Settings::apply_trailing_slash( $found_permalink );
-			if ( ! empty( $found_permalink ) && $canonical_permalink !== $request ) {
+			if ( ! empty( $found_permalink )
+				&& Custom_Permalinks_Settings::apply_trailing_slash( $found_permalink ) !== $request
+			) {
 				$this->parse_request_status = false;
 
-				/*
-				 * Force redirect if requested permalink and found permalink only
-				 * differs by trailing slash.
-				 */
-				$permalink_without_trailing = rtrim( $found_permalink, '/' );
-				if ( $permalink_without_trailing === $request
-					|| $permalink_without_trailing . '/' === $request
-				) {
+				// Force redirect if the request differs from the permalink only by the trailing slash.
+				$slash_target = $this->slash_redirect_target( $found_permalink, $request );
+				if ( null !== $slash_target ) {
 					$avoid_redirect = apply_filters( 'custom_permalinks_avoid_redirect', $request );
 					if ( ! is_bool( $avoid_redirect ) || ! $avoid_redirect ) {
 						// Append any query component.
 						$this->safe_redirect(
-							$this->add_page_number( $canonical_permalink )
+							$this->add_page_number( $slash_target )
 								. strstr( $this->request_uri, '?' )
 						);
 
@@ -1033,8 +1237,32 @@ class Custom_Permalinks_Frontend {
 	 * @return void
 	 */
 	private function redirect_to_custom_permalink( $request, $custom_permalink, $original_permalink ) {
-		if ( ! $custom_permalink ) {
+		$url = $this->custom_permalink_redirect_target( $request, $custom_permalink, $original_permalink );
+		if ( null === $url ) {
 			return;
+		}
+
+		// Append any query component.
+		$url  = $this->add_page_number( $url );
+		$url .= strstr( $this->request_uri, '?' );
+		$this->safe_redirect( $url );
+	}
+
+	/**
+	 * Work out where a request for an original permalink should go.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $request            Requested path with query string stripped.
+	 * @param string $custom_permalink   Custom permalink, or empty if none set.
+	 * @param string $original_permalink Default/original permalink.
+	 *
+	 * @return string|null Path to redirect to, or null to stay.
+	 */
+	private function custom_permalink_redirect_target( $request, $custom_permalink, $original_permalink ) {
+		if ( ! $custom_permalink ) {
+			return null;
 		}
 
 		// Compare against the decoded request, in the form the trailing slash rule asks for.
@@ -1045,7 +1273,7 @@ class Custom_Permalinks_Frontend {
 			&& $request !== $custom_permalink . '/'
 		) {
 			// Already on the custom permalink, optionally with an endpoint appended.
-			return;
+			return null;
 		}
 
 		// Request doesn't match permalink - redirect.
@@ -1067,10 +1295,33 @@ class Custom_Permalinks_Frontend {
 			$url = preg_replace( '@([^?]*)&@', '\1?', $url );
 		}
 
-		// Append any query component.
-		$url  = $this->add_page_number( $url );
-		$url .= strstr( $this->request_uri, '?' );
-		$this->safe_redirect( $url );
+		return $url;
+	}
+
+	/**
+	 * Get the form to redirect to when a request differs from its permalink only
+	 * by the trailing slash.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $found_permalink Matched custom permalink.
+	 * @param string $request         Decoded request path.
+	 *
+	 * @return string|null Path to redirect to, or null if no slash-only redirect applies.
+	 */
+	private function slash_redirect_target( $found_permalink, $request ) {
+		$canonical = Custom_Permalinks_Settings::apply_trailing_slash( $found_permalink );
+		if ( '' === $found_permalink || $canonical === $request ) {
+			return null;
+		}
+
+		$without_slash = rtrim( $found_permalink, '/' );
+		if ( $without_slash === $request || $without_slash . '/' === $request ) {
+			return $canonical;
+		}
+
+		return null;
 	}
 
 	/**
