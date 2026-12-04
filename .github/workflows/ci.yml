@@ -6,6 +6,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
@@ -19,6 +20,8 @@ jobs:
     uses: samiahmedsiddiqui/wp-plugin-tools/.github/workflows/coding-standards.yml@v1
     permissions:
       contents: read
+    # Forks run it on pull requests only.
+    if: ${{ github.repository == 'samiahmedsiddiqui/custom-permalinks' || github.event_name == 'pull_request' }}
 
   phpunit:
     name: PHPUnit
