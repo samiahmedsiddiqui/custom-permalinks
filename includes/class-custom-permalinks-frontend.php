@@ -428,6 +428,21 @@ class Custom_Permalinks_Frontend {
 	}
 
 	/**
+	 * Build a post lookup cache key that expires whenever any permalink changes.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $type          Lookup type.
+	 * @param string $requested_url Requested URL.
+	 *
+	 * @return string Cache key.
+	 */
+	private function post_cache_key( $type, $requested_url ) {
+		return 'cp$' . $type . '_' . md5( $requested_url ) . '_' . wp_cache_get_last_changed( 'custom_permalinks' );
+	}
+
+	/**
 	 * Search a permalink in the posts table that exactly matches the request.
 	 *
 	 * @since 3.3.2
@@ -441,7 +456,7 @@ class Custom_Permalinks_Frontend {
 	private function query_post_exact( $requested_url ) {
 		global $wpdb;
 
-		$cache_name = 'cp$e_' . str_replace( '/', '-', $requested_url ) . '_#cp';
+		$cache_name = $this->post_cache_key( 'e', $requested_url );
 		$posts      = wp_cache_get( $cache_name, 'custom_permalinks' );
 
 		if ( false === $posts ) {
@@ -487,7 +502,7 @@ class Custom_Permalinks_Frontend {
 			return null;
 		}
 
-		$cache_name = 'cp$p_' . str_replace( '/', '-', $requested_url ) . '_#cp';
+		$cache_name = $this->post_cache_key( 'p', $requested_url );
 		$posts      = wp_cache_get( $cache_name, 'custom_permalinks' );
 
 		if ( false === $posts ) {
@@ -565,7 +580,7 @@ class Custom_Permalinks_Frontend {
 	private function query_post_language( $requested_url, $language_code = null ) {
 		global $wpdb;
 
-		$cache_name   = 'cp$' . $language_code . '_' . str_replace( '/', '-', $requested_url ) . '_#cp';
+		$cache_name   = $this->post_cache_key( 'l' . $language_code, $requested_url );
 		$matched_post = wp_cache_get( $cache_name, 'custom_permalinks' );
 
 		if ( null === $language_code ) {

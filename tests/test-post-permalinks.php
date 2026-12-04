@@ -235,6 +235,56 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A cached lookup is dropped when the permalink moves to another post.
+	 */
+	public function test_cached_lookup_follows_permalink_change() {
+		$first_id  = self::factory()->post->create( array( 'post_name' => 'first-post' ) );
+		$second_id = self::factory()->post->create( array( 'post_name' => 'second-post' ) );
+		$this->set_post_permalink( $first_id, 'shared/path/' );
+
+		$this->go_to( home_url( '/shared/path/' ) );
+		$this->assertSame( $first_id, get_queried_object_id() );
+
+		$this->set_post_permalink( $first_id, 'moved/path/' );
+		$this->set_post_permalink( $second_id, 'shared/path/' );
+
+		$this->go_to( home_url( '/shared/path/' ) );
+		$this->assertSame( $second_id, get_queried_object_id() );
+	}
+
+	/**
+	 * Trashing or restoring a post with a custom permalink clears the cached lookups.
+	 */
+	public function test_trash_and_untrash_clear_cached_lookups() {
+		$post_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $post_id, 'trash/path/' );
+
+		$before = wp_cache_get_last_changed( 'custom_permalinks' );
+		wp_trash_post( $post_id );
+		$trashed = wp_cache_get_last_changed( 'custom_permalinks' );
+		$this->assertNotSame( $before, $trashed );
+
+		wp_untrash_post( $post_id );
+		$this->assertNotSame( $trashed, wp_cache_get_last_changed( 'custom_permalinks' ) );
+	}
+
+	/**
+	 * Requests that differ only by slash or hyphen don't share a cache entry.
+	 */
+	public function test_slash_and_hyphen_requests_are_cached_apart() {
+		$slash_id  = self::factory()->post->create( array( 'post_name' => 'slash-post' ) );
+		$hyphen_id = self::factory()->post->create( array( 'post_name' => 'hyphen-post' ) );
+		$this->set_post_permalink( $slash_id, 'alpha/beta/' );
+		$this->set_post_permalink( $hyphen_id, 'alpha-beta/' );
+
+		$this->go_to( home_url( '/alpha/beta/' ) );
+		$this->assertSame( $slash_id, get_queried_object_id() );
+
+		$this->go_to( home_url( '/alpha-beta/' ) );
+		$this->assertSame( $hyphen_id, get_queried_object_id() );
+	}
+
+	/**
 	 * Save a custom permalink the way the edit screen does.
 	 *
 	 * @param int    $post_id   Post ID.
