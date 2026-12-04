@@ -1,10 +1,10 @@
 # Managed by wp-plugin-tools; changes are overwritten by bin/sync. https://github.com/samiahmedsiddiqui/wp-plugin-tools
 name: PR Preview
 
-# pull_request_target so fork and Dependabot pull requests get a token that can update the pull request.
-# Safe here: the shared workflow never checks out or runs pull request code.
+# pull_request, as GitHub blocks pull_request_target on public repositories.
+# Fork and Dependabot pull requests get a read-only token, so the shared workflow skips them.
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened, synchronize, reopened, edited ]
 
 concurrency:

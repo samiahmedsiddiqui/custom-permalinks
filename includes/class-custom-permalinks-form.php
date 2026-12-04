@@ -1146,7 +1146,7 @@ class Custom_Permalinks_Form {
 
 		$field_style = 'width: 250px;';
 		if ( ! $permalink ) {
-			$field_style .= ' color: #ddd;';
+			$field_style .= ' color: #646970;';
 		}
 		?>
 

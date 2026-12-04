@@ -180,12 +180,15 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
   * Added a **URL tester** to the Tools page: enter a URL to see which post or term it matches, what it loads, whether it redirects and why, and any other posts using the same custom permalink. It shows the result without changing anything.
   * Added Custom Permalinks to **Tools > Site Health**: its details on the Info tab (included in "Copy site info to clipboard"), and checks for Plain permalinks, custom permalinks shared by more than one post, and an unfinished category and tag migration.
   * Added an **Enabled** checkbox for each post type on the Post Types tab. Turning a post type off hides the permalink box and stops generating permalinks for it; custom permalinks it already has keep working. Post types turned off with the `custom_permalinks_exclude_post_type` filter are now listed as turned off by code instead of being hidden, and their permalink structure is no longer cleared when the settings are saved.
+  * Removed the About page, which listed other plugins that are mostly closed or no longer maintained, along with its stylesheet and images (about 900 KB).
+  * The Settings page and the editor's permalink field now use WordPress admin colours, and the active permalink tag follows the user's admin colour scheme.
 
 * Bug:
   * Fixed [a `-2` being added to custom permalinks](https://wordpress.org/support/topic/some-url-have-a-2-at-the-end/) when a media file (attachment) had the same slug.
   * Fixed [posts returning a 404](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/55) when their category's custom permalink matched the start of their URL (e.g. a `101` category with posts at `101/post-name/` under the `/%category%/%postname%/` structure).
   * Fixed posts loading at an old URL, or the wrong post loading, for up to a day after a custom permalink was changed, imported, or the post was trashed or restored, on sites with a persistent object cache (Redis, Memcached).
   * Fixed permalinks that differ only by `/` or `-` (e.g. `alpha/beta` and `alpha-beta`) sharing a cache entry, so one could load the other's post.
+  * Fixed the privacy policy text, which said the plugin collects site details such as the URL and WordPress version. It collects and sends nothing.
 
 = 3.3.3 - Oct 13, 2026 =
 
