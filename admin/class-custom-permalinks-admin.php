@@ -90,14 +90,6 @@ class Custom_Permalinks_Admin {
 			Custom_Permalinks_Tools_Page::SLUG,
 			array( $this, 'tools_page' )
 		);
-		$about_page               = add_submenu_page(
-			'cp-post-permalinks',
-			__( 'About Custom Permalinks', 'custom-permalinks' ),
-			__( 'About', 'custom-permalinks' ),
-			'install_plugins',
-			'cp-about-plugins',
-			array( $this, 'about_plugin' )
-		);
 
 		add_action(
 			'admin_print_scripts-' . $tools_page,
@@ -114,10 +106,6 @@ class Custom_Permalinks_Admin {
 		add_action(
 			'admin_print_styles-' . $post_settings_page,
 			array( $this, 'add_post_settings_style' )
-		);
-		add_action(
-			'admin_print_styles-' . $about_page . '',
-			array( $this, 'add_about_style' )
 		);
 	}
 
@@ -145,26 +133,6 @@ class Custom_Permalinks_Admin {
 			'custom-permalinks-post-settings',
 			plugins_url(
 				'/assets/css/post-settings' . $this->css_file_suffix,
-				CUSTOM_PERMALINKS_FILE
-			),
-			array(),
-			CUSTOM_PERMALINKS_VERSION
-		);
-	}
-
-	/**
-	 * Add about page style.
-	 *
-	 * @since 2.0.0
-	 * @access public
-	 *
-	 * @return void
-	 */
-	public function add_about_style() {
-		wp_enqueue_style(
-			'custom-permalinks-about-style',
-			plugins_url(
-				'/assets/css/about-plugins' . $this->css_file_suffix,
 				CUSTOM_PERMALINKS_FILE
 			),
 			array(),
@@ -226,21 +194,6 @@ class Custom_Permalinks_Admin {
 	}
 
 	/**
-	 * Add About Plugins Page.
-	 *
-	 * @since 1.2.11
-	 * @access public
-	 *
-	 * @return void
-	 */
-	public function about_plugin() {
-		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-about.php';
-		new Custom_Permalinks_About();
-
-		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
-	}
-
-	/**
 	 * Add Plugin Support and Follow Message in the footer of Admin Pages.
 	 *
 	 * @since 1.2.11
@@ -269,21 +222,18 @@ class Custom_Permalinks_Admin {
 	}
 
 	/**
-	 * Add About and Premium Settings Page Link on the Plugin Page under the
-	 * Plugin Name.
+	 * Add Settings, Premium Support and Contact links on the Plugins screen
+	 * under the plugin name.
 	 *
 	 * @since 1.2.11
 	 * @access public
 	 *
 	 * @param array $links Contains the Plugin Basic Link (Activate/Deactivate/Delete).
 	 *
-	 * @return array Plugin Basic Links and added some customer link for Settings,
-	 * Contact, and About.
+	 * @return array Plugin Basic Links plus the Settings, Premium Support and
+	 * Contact links.
 	 */
 	public function settings_link( $links ) {
-		$about_link   = '<a href="admin.php?page=cp-about-plugins" target="_blank">' .
-			__( 'About', 'custom-permalinks' ) .
-		'</a>';
 		$support_link = '<a href="https://www.custompermalinks.com/#pricing-section" target="_blank">' .
 			__( 'Premium Support', 'custom-permalinks' ) .
 		'</a>';
@@ -293,7 +243,6 @@ class Custom_Permalinks_Admin {
 
 		array_unshift( $links, $contact_link );
 		array_unshift( $links, $support_link );
-		array_unshift( $links, $about_link );
 
 		if ( current_user_can( 'custom_permalinks_post_settings' ) ) {
 			array_unshift(
@@ -319,7 +268,7 @@ class Custom_Permalinks_Admin {
 		}
 
 		$cp_privacy = esc_html__(
-			'This plugin collect information about the site like URL, WordPress version etc. This plugin doesn\'t collect any user related information. To have any kind of further query please feel free to',
+			'Custom Permalinks does not collect or send any data. It stores custom permalinks and its settings in this site\'s database, and stores nothing about visitors. For any questions, please',
 			'custom-permalinks'
 		);
 		$cp_privacy = $cp_privacy .

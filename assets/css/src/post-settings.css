@@ -1,10 +1,10 @@
 form#custom-permalinks-post-settings .form-table input.post-settings-input.error {
-	border-color: #f00;
+	border-color: #d63638;
 }
 
 #custom-permalinks-post-settings tr.active-row td,
 #custom-permalinks-post-settings tr.permalink-tags td {
-	color: #000 !important;
+	color: #1d2327 !important;
 	background: #fff;
 }
 
@@ -35,7 +35,7 @@ form#custom-permalinks-post-settings .permalink-tags ul.avaliable-tag button {
 }
 
 form#custom-permalinks-post-settings .permalink-tags ul.avaliable-tag button.active {
-	background: #0a4b78 !important;
+	background: var(--wp-admin-theme-color, #2271b1) !important;
 	color: #fff !important;
 }
 
@@ -48,7 +48,7 @@ form#custom-permalinks-post-settings .permalink-tags ul.avaliable-tag button.act
 #custom-permalinks-post-settings tr.active-row th,
 #custom-permalinks-post-settings tr.permalink-tags th {
 	padding-left: 10px;
-	color: #000 !important;
+	color: #1d2327 !important;
 	background: #fff;
 }
 
