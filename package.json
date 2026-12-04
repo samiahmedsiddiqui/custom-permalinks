@@ -1,6 +1,6 @@
 {
 	"name": "custom-permalinks",
-	"description": "Development files for the Custom Permalinks plugin.",
+	"description": "Set a custom URL for any post, page, tag or category, and redirect the old one.",
 	"version": "3.3.3",
 	"repository": {
 		"type": "git",
@@ -9,7 +9,8 @@
 	"bugs": {
 		"url": "https://github.com/samiahmedsiddiqui/custom-permalinks/issues"
 	},
-	"author": "Sami Ahmed Siddiqui",
+	"homepage": "https://www.custompermalinks.com/",
+	"author": "Sami Ahmed Siddiqui (https://www.linkedin.com/in/sami-ahmed-siddiqui/)",
 	"engines": {
 		"node": ">=22.13"
 	},
