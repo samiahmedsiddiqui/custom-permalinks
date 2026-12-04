@@ -74,19 +74,21 @@ class Custom_Permalinks_Form {
 		);
 		add_filter( 'is_protected_meta', array( $this, 'protect_meta' ), 10, 2 );
 
-		// Refresh the admin permalink lists whenever a permalink changes.
+		// Refresh the cached permalink lookups and lists whenever a permalink changes.
 		add_action( 'added_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'added_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'updated_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'deleted_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
+		add_action( 'trashed_post', array( $this, 'post_status_changed' ) );
+		add_action( 'untrashed_post', array( $this, 'post_status_changed' ) );
 		add_action( 'add_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 		add_action( 'update_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 	}
 
 	/**
-	 * Clear the admin permalink list cache when a post or term permalink changes.
+	 * Clear the permalink caches when a post or term permalink changes.
 	 *
 	 * @since 3.3.0
 	 * @access public
@@ -104,7 +106,23 @@ class Custom_Permalinks_Form {
 	}
 
 	/**
-	 * Invalidate the cached admin permalink lists.
+	 * Clear the permalink caches when a post with a custom permalink is trashed or restored.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	public function post_status_changed( $post_id ) {
+		if ( '' !== get_post_meta( $post_id, 'custom_permalink', true ) ) {
+			$this->clear_list_cache();
+		}
+	}
+
+	/**
+	 * Invalidate the cached permalink lookups and lists.
 	 *
 	 * @since 3.3.0
 	 * @access public
@@ -535,29 +553,6 @@ class Custom_Permalinks_Form {
 	}
 
 	/**
-	 * Clear post permalink cache if exists.
-	 *
-	 * @since 3.0.0
-	 * @access private
-	 *
-	 * @param string $cached_permalink Permalink for which cache needs to be cleared.
-	 */
-	private function clear_post_permalink_cache( $cached_permalink ) {
-		if ( ! empty( $cached_permalink ) ) {
-			// Match the slash-trimmed keys used by query_post_exact() in the frontend.
-			$cached_permalink = trim( $cached_permalink, '/' );
-			$cached_keys      = array_unique( array( $cached_permalink, rawurldecode( $cached_permalink ) ) );
-			foreach ( $cached_keys as $cached_key ) {
-				$cache_name   = 'cp$e_' . str_replace( '/', '-', $cached_key ) . '_#cp';
-				$cache_exists = wp_cache_get( $cache_name, 'custom_permalinks' );
-				if ( false !== $cache_exists ) {
-					wp_cache_delete( $cache_name, 'custom_permalinks' );
-				}
-			}
-		}
-	}
-
-	/**
 	 * Save per-post options.
 	 *
 	 * @access public
@@ -694,10 +689,6 @@ class Custom_Permalinks_Form {
 
 			update_post_meta( $post_id, 'custom_permalink', $permalink );
 
-			// Clear cache for the previous and updated permalink.
-			$this->clear_post_permalink_cache( $current_permalink );
-			$this->clear_post_permalink_cache( $permalink );
-
 			// If true means it triggers from the regeneration code so don't override it.
 			if ( ! $is_regenerated ) {
 				// Delete to prevent generating permalink on updating the post.
@@ -707,8 +698,6 @@ class Custom_Permalinks_Form {
 			delete_post_meta( $post_id, 'custom_permalink' );
 			delete_metadata( 'post', $post_id, 'custom_permalink_language' );
 			delete_post_meta( $post_id, 'custom_permalink_regenerate_status' );
-
-			$this->clear_post_permalink_cache( $current_permalink );
 		}
 	}
 
@@ -763,10 +752,6 @@ class Custom_Permalinks_Form {
 	 * @return void
 	 */
 	public function delete_permalink( $post_id ) {
-		// Clear cache for the deleting post.
-		$permalink = get_post_meta( $post_id, 'custom_permalink', true );
-		$this->clear_post_permalink_cache( $permalink );
-
 		delete_metadata( 'post', $post_id, 'custom_permalink' );
 	}
 
