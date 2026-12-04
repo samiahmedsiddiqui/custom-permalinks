@@ -11,7 +11,7 @@ Accessibility problems are treated as bugs.
 This covers the interface the plugin adds to the WordPress admin:
 
 * The **Custom Permalinks** box in the post and page editor.
-* The **Custom Permalink** field on category, tag, and custom taxonomy term screens.
+* The **Custom Permalink** field on category and tag screens.
 * The **Post Types Permalinks** and **Taxonomies Permalinks** lists.
 * The **Post Types Settings** screen.
 * The **About** screen.
