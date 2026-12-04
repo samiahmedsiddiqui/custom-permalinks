@@ -136,7 +136,7 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 		$this->assertTrue( is_single() );
 		$this->assertSame( $post_id, get_queried_object_id() );
 
-		$this->go_to( home_url( '/101/' ) );
+		$this->go_to( home_url( '/' . $permalink ) );
 
 		$this->assertTrue( is_category() );
 		$this->assertSame( $category_id, get_queried_object_id() );
