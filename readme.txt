@@ -168,6 +168,11 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 == Changelog ==
 
+= 3.3.4 - Unreleased =
+
+* Bug:
+  * Fixed [a `-2` being added to custom permalinks](https://wordpress.org/support/topic/some-url-have-a-2-at-the-end/) when a media file (attachment) had the same slug.
+
 = 3.3.3 - Oct 13, 2026 =
 
 * Bug:

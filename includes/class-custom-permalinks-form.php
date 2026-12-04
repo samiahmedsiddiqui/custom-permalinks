@@ -508,7 +508,11 @@ class Custom_Permalinks_Form {
 					Custom_Permalinks_Frontend::$skip_url_to_postid = false;
 				}
 
-				if ( 0 === $existing_post_id || $post_id === $existing_post_id ) {
+				// Attachments don't conflict: the custom permalink is served first.
+				if ( 0 === $existing_post_id
+					|| $post_id === $existing_post_id
+					|| 'attachment' === get_post_type( $existing_post_id )
+				) {
 					break;
 				}
 			}
