@@ -1,0 +1,64 @@
+{
+	"slug": "custom-permalinks",
+	"name": "Custom Permalinks",
+	"mainFile": "custom-permalinks.php",
+	"textDomain": "custom-permalinks",
+	"requires": {
+		"wp": "5.9",
+		"php": "7.4"
+	},
+	"build": [
+		{
+			"src": "assets/css/src",
+			"out": "assets/css",
+			"ext": "css",
+			"versioned": false
+		},
+		{
+			"src": "assets/js/src",
+			"out": "assets/js",
+			"ext": "js",
+			"versioned": false
+		}
+	],
+	"tests": {
+		"matrix": [
+			{
+				"wp": "5.9",
+				"php": "7.4"
+			},
+			{
+				"wp": "latest",
+				"php": "7.4"
+			},
+			{
+				"wp": "latest",
+				"php": "8.4"
+			}
+		]
+	},
+	"eslint": {
+		"globals": [
+			"wpApiSettings"
+		]
+	},
+	"versionFiles": [
+		{
+			"file": "includes/class-custom-permalinks.php",
+			"pattern": "public \\$version = '([^']+)';"
+		}
+	],
+	"preview": {
+		"landingPage": "/wp-admin/admin.php?page=cp-post-permalinks",
+		"setupPhp": [
+			"update_option( 'permalink_structure', '/%postname%/' );",
+			"$term = wp_insert_term( 'Sample Category', 'category', array( 'slug' => 'sample-category' ) );",
+			"$post_id = wp_insert_post( array( 'post_title' => 'Sample Post', 'post_name' => 'sample-post', 'post_status' => 'publish', 'post_category' => array( $term['term_id'] ) ) );",
+			"update_post_meta( $post_id, 'custom_permalink', 'custom/sample-post/' );",
+			"update_option( 'custom_permalink_table', array( 'custom/sample-category/' => array( 'id' => (int) $term['term_id'], 'kind' => 'category' ) ) );",
+			"flush_rewrite_rules();"
+		],
+		"description": "Logs in as admin with `/%postname%/` permalinks, a sample post (`/custom/sample-post/`) and category (`/custom/sample-category/`), and opens Post Types Permalinks."
+	},
+	"contactUrl": "https://www.custompermalinks.com/contact-us/"
+}
