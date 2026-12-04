@@ -1,6 +1,6 @@
 ![Custom Permalinks](https://raw.githubusercontent.com/samiahmedsiddiqui/custom-permalinks/main/.github/assets/banner.png)
 
-Set a custom URL for any post, page, tag or category, and redirect the old one.
+Set a custom URL for any post type, tag or category, and redirect the old one.
 
 [![WordPress plugin version](https://img.shields.io/wordpress/plugin/v/custom-permalinks)](https://wordpress.org/plugins/custom-permalinks/)
 [![CI](https://github.com/samiahmedsiddiqui/custom-permalinks/actions/workflows/ci.yml/badge.svg)](https://github.com/samiahmedsiddiqui/custom-permalinks/actions/workflows/ci.yml)

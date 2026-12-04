@@ -19,10 +19,10 @@ const chrome =
 	'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 const NAME = 'Custom Permalinks';
-const TAGLINE = 'Set the exact URL for any post or page';
+const TAGLINE = 'Set the exact URL for any content on your site';
 // Matches the repository's About description, word for word.
 const DESCRIPTION =
-	'Set a custom URL for any post, page, tag or category, and redirect the old one.';
+	'Set a custom URL for any post type, tag or category, and redirect the old one.';
 const REPO_URL = 'github.com/samiahmedsiddiqui/custom-permalinks';
 
 // The link symbol, drawn on a 256 × 256 grid centred on 0,0.
