@@ -1,10 +1,11 @@
-# Custom Permalinks
+![Custom Permalinks](https://raw.githubusercontent.com/samiahmedsiddiqui/custom-permalinks/main/.github/assets/banner.png)
 
-[![WordPress Plugin Version](https://img.shields.io/wordpress/plugin/v/custom-permalinks?label=stable%20version)](https://wordpress.org/plugins/custom-permalinks/)
-[![Tested up to](https://img.shields.io/wordpress/v/custom-permalinks?label=tested%20up%20to)](https://wordpress.org/plugins/custom-permalinks/)
-[![WordPress Active Installs](https://img.shields.io/wordpress/plugin/installs/custom-permalinks)](https://wordpress.org/plugins/custom-permalinks/)
-[![WordPress Rating](https://img.shields.io/wordpress/plugin/rating/custom-permalinks)](https://wordpress.org/support/plugin/custom-permalinks/reviews/)
-[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+Set a custom URL for any post type, tag or category, and redirect the old one.
+
+[![WordPress plugin version](https://img.shields.io/wordpress/plugin/v/custom-permalinks)](https://wordpress.org/plugins/custom-permalinks/)
+[![CI](https://github.com/samiahmedsiddiqui/custom-permalinks/actions/workflows/ci.yml/badge.svg)](https://github.com/samiahmedsiddiqui/custom-permalinks/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/samiahmedsiddiqui/custom-permalinks)](license.txt)
+[![Downloads](https://img.shields.io/wordpress/plugin/dm/custom-permalinks)](https://wordpress.org/plugins/custom-permalinks/advanced/)
 
 Take full control of your WordPress site's URLs. **Custom Permalinks** lets you set a unique, custom URL for any post, page, tag, or category — instead of being limited to WordPress's default permalink structure. When you set a custom permalink, the original URL automatically redirects to your new one, so nothing breaks.
 
@@ -458,15 +459,16 @@ composer install
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Minifies `assets/css/src` and `assets/js/src` into versioned `.min` files. Commit the result; CI checks it's up to date. |
+| `npm run build` | Minifies `assets/css/src` and `assets/js/src` into `.min` files. Commit the result; CI checks it's up to date. |
 | `npm run lint` | Runs Stylelint and ESLint. |
 | `composer lint` | Runs PHP_CodeSniffer with the WordPress Coding Standards and PHP 7.4+ compatibility checks. |
 | `composer analyse` | Runs PHPStan. |
 | `npm run env:start` | Starts WordPress in Docker with [`@wordpress/env`](https://www.npmjs.com/package/@wordpress/env). |
 | `npm run test:php` | Runs the PHPUnit integration tests in that environment. |
 | `npm run env:stop` | Stops the environment. |
+| `node design/build.mjs` | Renders the WordPress.org icons and banners, the README banner and the GitHub social preview with headless Chrome. Needs the brand fonts in `../brand-assets/fonts`. |
 
-Every pull request runs these checks, plus [Plugin Check](https://github.com/WordPress/plugin-check), and gets a comment with a link to try the change in [WordPress Playground](https://playground.wordpress.net/), no local setup needed.
+Every pull request runs these checks, plus [Plugin Check](https://github.com/WordPress/plugin-check), and gets a button in its description to try the change in [WordPress Playground](https://playground.wordpress.net/), no local setup needed.
 
 ## Need Help or Found a Bug?
 

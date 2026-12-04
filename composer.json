@@ -1,6 +1,6 @@
 {
 	"name": "samiahmedsiddiqui/custom-permalinks",
-	"description": "Set custom permalinks on a per-post basis in WordPress.",
+	"description": "Set a custom URL for any post type, tag or category, and redirect the old one.",
 	"type": "wordpress-plugin",
 	"keywords": [
 		"wordpress",
@@ -17,7 +17,7 @@
 		{
 			"name": "Sami Ahmed Siddiqui",
 			"email": "sami.siddiqui@yasglobal.com",
-			"homepage": "https://www.yasglobal.com/",
+			"homepage": "https://www.linkedin.com/in/sami-ahmed-siddiqui/",
 			"role": "Developer"
 		}
 	],
