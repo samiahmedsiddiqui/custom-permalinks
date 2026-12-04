@@ -23,6 +23,8 @@ abstract class Custom_Permalinks_TestCase extends WP_UnitTestCase {
 		flush_rewrite_rules( false );
 
 		delete_option( 'custom_permalink_table' );
+		delete_metadata( 'term', 0, Custom_Permalinks_Terms::META_KEY, '', true );
+		update_option( Custom_Permalinks_Terms::MIGRATION_OPTION, array( 'status' => 'done' ) );
 
 		add_filter(
 			'wp_redirect',
@@ -70,6 +72,23 @@ abstract class Custom_Permalinks_TestCase extends WP_UnitTestCase {
 	 * @param string  $permalink Custom permalink, without the home URL.
 	 */
 	protected function set_term_permalink( $term, $permalink ) {
+		$this->assertTrue(
+			Custom_Permalinks_Terms::save(
+				$term->term_id,
+				$permalink,
+				'category' === $term->taxonomy ? 'category' : 'tag',
+				$term->slug
+			)
+		);
+	}
+
+	/**
+	 * Set a term permalink in the old option only, as versions before 3.4.0 did.
+	 *
+	 * @param WP_Term $term      Term.
+	 * @param string  $permalink Custom permalink, without the home URL.
+	 */
+	protected function set_legacy_term_permalink( $term, $permalink ) {
 		$table = get_option( 'custom_permalink_table', array() );
 
 		$table[ $permalink ] = array(

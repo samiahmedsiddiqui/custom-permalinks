@@ -764,58 +764,47 @@ class Custom_Permalinks_Frontend {
 
 		if ( null === $original_url || ! $permalink_matched ) {
 			// See if any terms have a matching permalink.
-			$table = get_option( 'custom_permalink_table' );
-			if ( $table ) {
-				$term_permalink = false;
-				$native_post_id = null;
-				foreach ( $table as $table_key => $term ) {
-					$permalink   = rawurldecode( (string) $table_key );
-					$perm_length = strlen( $permalink );
-					if ( ! $term_permalink
-						&& null !== $original_url
-						&& trim( $permalink, '/' ) !== $request_no_slash
-					) {
+			$exact_only     = null !== $original_url;
+			$native_post_id = null;
+			foreach ( Custom_Permalinks_Terms::find_by_request( $request_no_slash ) as $term ) {
+				$permalink = $term['permalink'];
+				$is_exact  = trim( $permalink, '/' ) === $request_no_slash;
+				if ( $exact_only && ! $is_exact ) {
+					continue;
+				}
+
+				// Leave posts under the term's path, e.g. `/%category%/%postname%/`, to WordPress.
+				if ( ! $is_exact ) {
+					if ( null === $native_post_id ) {
+						self::$skip_url_to_postid = true;
+						try {
+							$native_post_id = url_to_postid( $request_no_slash );
+						} finally {
+							self::$skip_url_to_postid = false;
+						}
+					}
+
+					if ( 0 !== $native_post_id ) {
 						continue;
 					}
-
-					if ( substr( $request_no_slash, 0, $perm_length ) === $permalink
-						|| substr( $request_no_slash . '/', 0, $perm_length ) === $permalink
-					) {
-						// Leave posts under the term's path, e.g. `/%category%/%postname%/`, to WordPress.
-						if ( trim( $permalink, '/' ) !== $request_no_slash ) {
-							if ( null === $native_post_id ) {
-								self::$skip_url_to_postid = true;
-								try {
-									$native_post_id = url_to_postid( $request_no_slash );
-								} finally {
-									self::$skip_url_to_postid = false;
-								}
-							}
-
-							if ( 0 !== $native_post_id ) {
-								continue;
-							}
-						}
-
-						$term_permalink = true;
-
-						/*
-						 * Preserve this URL for later if it's the same as the
-						 * permalink (no extra stuff).
-						 */
-						if ( trim( $permalink, '/' ) === $request_no_slash ) {
-							$this->registered_url = $request;
-						}
-
-						$found_permalink = $permalink;
-						$term_link       = $this->original_term_link( $term['id'] );
-						$original_url    = str_replace(
-							trim( $permalink, '/' ),
-							$term_link,
-							trim( $request, '/' )
-						);
-					}
 				}
+
+				/*
+				 * Preserve this URL for later if it's the same as the permalink (no
+				 * extra stuff).
+				 */
+				if ( $is_exact ) {
+					$this->registered_url = $request;
+				}
+
+				$found_permalink = $permalink;
+				$term_link       = $this->original_term_link( $term['term_id'] );
+				$original_url    = str_replace(
+					trim( $permalink, '/' ),
+					$term_link,
+					trim( $request, '/' )
+				);
+				break;
 			}
 		}
 
@@ -1658,16 +1647,7 @@ class Custom_Permalinks_Frontend {
 	 * @return string|false Term link, or false if the term has no custom permalink.
 	 */
 	public function term_permalink( $term_id ) {
-		$table = get_option( 'custom_permalink_table' );
-		if ( $table ) {
-			foreach ( $table as $link => $info ) {
-				if ( $info['id'] === $term_id ) {
-					return $link;
-				}
-			}
-		}
-
-		return false;
+		return Custom_Permalinks_Terms::get_permalink( $term_id );
 	}
 
 	/**

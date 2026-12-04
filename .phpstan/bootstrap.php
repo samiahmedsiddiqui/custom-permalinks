@@ -20,3 +20,47 @@ define( 'CUSTOM_PERMALINKS_VERSION', '0.0.0' );
 function pll_home_url( $lang = '' ) {
 	return '';
 }
+
+/**
+ * WP-CLI: the methods this plugin calls.
+ */
+class WP_CLI {
+	/**
+	 * Register a command.
+	 *
+	 * @param string   $name     Command name.
+	 * @param callable $callable Command callback.
+	 *
+	 * @return bool
+	 */
+	public static function add_command( $name, $callable ) {
+		return true;
+	}
+
+	/**
+	 * Print a message.
+	 *
+	 * @param string $message Message.
+	 *
+	 * @return void
+	 */
+	public static function log( $message ) {}
+
+	/**
+	 * Print a success message.
+	 *
+	 * @param string $message Message.
+	 *
+	 * @return void
+	 */
+	public static function success( $message ) {}
+
+	/**
+	 * Print a warning.
+	 *
+	 * @param string $message Message.
+	 *
+	 * @return void
+	 */
+	public static function warning( $message ) {}
+}
