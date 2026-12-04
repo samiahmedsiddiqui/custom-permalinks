@@ -7,7 +7,7 @@ Set a custom URL for any post type, tag or category, and redirect the old one.
 [![License](https://img.shields.io/github/license/samiahmedsiddiqui/custom-permalinks)](license.txt)
 [![Downloads](https://img.shields.io/wordpress/plugin/dm/custom-permalinks)](https://wordpress.org/plugins/custom-permalinks/advanced/)
 
-Take full control of your WordPress site's URLs. **Custom Permalinks** lets you set a unique, custom URL for any post, page, tag, or category — instead of being limited to WordPress's default permalink structure. When you set a custom permalink, the original URL automatically redirects to your new one, so nothing breaks.
+Take full control of your WordPress site's URLs. **Custom Permalinks** lets you set a unique, custom URL for any post, page, custom post type, tag, or category — instead of being limited to WordPress's default permalink structure. When you set a custom permalink, the original URL automatically redirects to your new one, so nothing breaks.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ Take full control of your WordPress site's URLs. **Custom Permalinks** lets you 
 
 ## Key Features
 
-* **A custom URL for any content**: Set a unique permalink for any post, page, public custom post type (e.g. WooCommerce products), category, tag, or custom taxonomy term.
+* **A custom URL for any content**: Set a unique permalink for any post, page, public custom post type (e.g. WooCommerce products), category, or tag. Custom taxonomy terms need [Custom Permalinks Premium](https://www.custompermalinks.com/#pricing-section).
 * **Permalink structures per post type**: Define a structure for each public post type from [tags](#available-tags-for-permalink-structures) like `%year%`, `%category%`, or your custom taxonomies. New content gets its permalink automatically, and you can still edit any permalink by hand.
 * **Automatic redirects**: The original URL redirects to the custom permalink, so existing links, bookmarks, and search rankings keep working.
 * **Multilingual**: Works with WPML and Polylang, with a separate custom permalink for each translation.
@@ -106,7 +106,7 @@ It shouldn't hurt it — since the original URL redirects to the new one, search
 
 #### Can I set custom permalinks for categories and tags, not just posts and pages?
 
-Yes. Custom Permalinks supports posts, pages, any public custom post type, and categories/tags (and other custom taxonomy terms).
+Yes. Custom Permalinks supports posts, pages, any public custom post type, categories, and tags. Custom taxonomy terms need [Custom Permalinks Premium](https://www.custompermalinks.com/#pricing-section).
 
 #### Does it work with custom post types, like WooCommerce products?
 
