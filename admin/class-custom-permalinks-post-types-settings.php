@@ -36,6 +36,11 @@ class Custom_Permalinks_Post_Types_Settings {
 		$tags_page_url        = 'https://github.com/samiahmedsiddiqui/custom-permalinks#available-tags';
 		$taxonomy_error       = array();
 		$update_post_settings = array();
+		$post_types           = $this->listed_post_types();
+		$disabled_post_types  = get_option( Custom_Permalinks_Form::DISABLED_POST_TYPES_OPTION, array() );
+		if ( ! is_array( $disabled_post_types ) ) {
+			$disabled_post_types = array();
+		}
 
 		if ( isset( $saved_data[ $nonce_name ] )
 			&& wp_verify_nonce( $saved_data[ $nonce_name ], $nonce_action )
@@ -66,6 +71,8 @@ class Custom_Permalinks_Post_Types_Settings {
 				$update_post_settings[ $key ] = str_replace( '//', '/', $value );
 			}
 
+			$disabled_post_types = $this->submitted_disabled_post_types( $post_types, $disabled_post_types, $saved_data );
+
 			if ( ! empty( $settings_error ) ) {
 				$message_type = 'error';
 				if ( 1 === count( $taxonomy_error ) ) {
@@ -81,6 +88,7 @@ class Custom_Permalinks_Post_Types_Settings {
 				}
 			} else {
 				$is_updated = update_option( 'custom_permalinks_post_types_settings', $update_post_settings, false );
+				update_option( Custom_Permalinks_Form::DISABLED_POST_TYPES_OPTION, $disabled_post_types, false );
 				if ( isset( $saved_data['save_changes_flush_cache'] ) ) {
 					// Remove rewrite rules and then recreate rewrite rules.
 					flush_rewrite_rules();
@@ -101,17 +109,9 @@ class Custom_Permalinks_Post_Types_Settings {
 			}
 		}
 
-		$post_types = get_post_types(
-			array(
-				'public' => true,
-			),
-			'objects'
-		);
+		$permalink_counts = $this->permalink_counts();
 		?>
-		<div class="wrap">
-			<h1>
-				<?php esc_html_e( 'Post Types Permalinks Settings', 'custom-permalinks' ); ?>
-			</h1>
+		<div class="custom-permalinks-post-types-tab">
 
 			<?php
 			if ( ! empty( $notifications ) ) :
@@ -186,17 +186,9 @@ class Custom_Permalinks_Post_Types_Settings {
 						$post_types_settings = get_option( 'custom_permalinks_post_types_settings', array() );
 					}
 					foreach ( $post_types as $post_type_name => $single ) :
-						if ( 'page' !== $post_type_name
-							&& 'post' !== $post_type_name
-							&& ( ! $single->publicly_queryable || ! $single->rewrite )
-						) {
-							continue;
-						}
-
-						$excluded_post_type = apply_filters( 'custom_permalinks_exclude_post_type', $post_type_name );
-						if ( '__true' === $excluded_post_type ) {
-							continue;
-						}
+						$excluded_by_code = $this->is_excluded_by_code( $post_type_name );
+						$is_enabled       = ! $excluded_by_code && ! in_array( $post_type_name, $disabled_post_types, true );
+						$permalink_count  = isset( $permalink_counts[ $post_type_name ] ) ? $permalink_counts[ $post_type_name ] : 0;
 
 						++$post_types_count;
 
@@ -217,10 +209,36 @@ class Custom_Permalinks_Post_Types_Settings {
 						?>
 
 						<tr valign="top" class="<?php echo esc_attr( $tr_class ); ?>">
-							<th scope="row"><label for="custom-permalinks-structure-<?php echo esc_attr( $post_type_name ); ?>"><?php echo esc_html( $single->labels->name ); ?></label></th>
+							<th scope="row">
+								<label for="custom-permalinks-structure-<?php echo esc_attr( $post_type_name ); ?>"><?php echo esc_html( $single->labels->name ); ?></label>
+								<label class="post-type-toggle">
+									<input type="checkbox" class="post-type-enabled" name="enabled_post_types[]" value="<?php echo esc_attr( $post_type_name ); ?>" <?php checked( $is_enabled ); ?> <?php disabled( $excluded_by_code ); ?> />
+									<?php esc_html_e( 'Enabled', 'custom-permalinks' ); ?>
+								</label>
+							</th>
 							<td>
-								<?php echo esc_url( untrailingslashit( set_url_scheme( get_option( 'home' ) ) ) ); ?>/
-								<input type="text" id="custom-permalinks-structure-<?php echo esc_attr( $post_type_name ); ?>" name="post_type[<?php echo esc_attr( $post_type_name ); ?>]" value="<?php echo esc_attr( $post_setting ); ?>" class="<?php echo esc_attr( $input_classes ); ?>" />
+								<div class="post-type-structure">
+									<?php echo esc_url( untrailingslashit( set_url_scheme( get_option( 'home' ) ) ) ); ?>/
+									<input type="text" id="custom-permalinks-structure-<?php echo esc_attr( $post_type_name ); ?>" name="post_type[<?php echo esc_attr( $post_type_name ); ?>]" value="<?php echo esc_attr( $post_setting ); ?>" class="<?php echo esc_attr( $input_classes ); ?>" <?php echo $is_enabled ? '' : 'readonly'; ?> />
+								</div>
+								<?php if ( $excluded_by_code ) : ?>
+									<p class="description">
+										<?php esc_html_e( 'Turned off by code in your theme or a plugin (the custom_permalinks_exclude_post_type filter).', 'custom-permalinks' ); ?>
+									</p>
+								<?php endif; ?>
+								<p class="description post-type-disabled-note" <?php echo $is_enabled ? 'hidden' : ''; ?>>
+									<?php
+									if ( 0 < $permalink_count ) {
+										printf(
+											// translators: %s: number of posts.
+											esc_html( _n( '%s post of this type has a custom permalink. It keeps working; it just can\'t be edited or generated.', '%s posts of this type have custom permalinks. They keep working; they just can\'t be edited or generated.', $permalink_count, 'custom-permalinks' ) ),
+											esc_html( number_format_i18n( $permalink_count ) )
+										);
+									} else {
+										esc_html_e( 'The permalink box is hidden and permalinks aren\'t generated for this post type.', 'custom-permalinks' );
+									}
+									?>
+								</p>
 							</td>
 						</tr>
 
@@ -261,5 +279,99 @@ class Custom_Permalinks_Post_Types_Settings {
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Post types that can have custom permalinks, in the order they're listed.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @return WP_Post_Type[] Post type objects keyed by name.
+	 */
+	private function listed_post_types() {
+		$listed = array();
+		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $name => $post_type ) {
+			if ( 'page' === $name || 'post' === $name
+				|| ( $post_type->publicly_queryable && $post_type->rewrite )
+			) {
+				$listed[ $name ] = $post_type;
+			}
+		}
+
+		return $listed;
+	}
+
+	/**
+	 * Whether a theme or plugin turned the post type off with the exclude filter.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $post_type Post type name.
+	 *
+	 * @return bool True if excluded by the filter.
+	 */
+	private function is_excluded_by_code( $post_type ) {
+		return '__true' === apply_filters( 'custom_permalinks_exclude_post_type', $post_type );
+	}
+
+	/**
+	 * Work out the disabled post types from the submitted checkboxes.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param WP_Post_Type[] $post_types Listed post types.
+	 * @param string[]       $disabled   Currently disabled post types.
+	 * @param array          $saved_data Submitted form data.
+	 *
+	 * @return string[] Disabled post types.
+	 */
+	private function submitted_disabled_post_types( $post_types, $disabled, $saved_data ) {
+		$enabled = array();
+		if ( isset( $saved_data['enabled_post_types'] ) && is_array( $saved_data['enabled_post_types'] ) ) {
+			$enabled = array_map( 'sanitize_key', $saved_data['enabled_post_types'] );
+		}
+
+		$editable = array();
+		foreach ( array_keys( $post_types ) as $name ) {
+			if ( ! $this->is_excluded_by_code( $name ) ) {
+				$editable[] = $name;
+			}
+		}
+
+		// Keep types that aren't on the form, e.g. from a deactivated plugin.
+		$kept = array_diff( $disabled, $editable );
+
+		return array_values( array_unique( array_merge( $kept, array_diff( $editable, $enabled ) ) ) );
+	}
+
+	/**
+	 * Count posts with a custom permalink, per post type.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @return int[] Counts keyed by post type.
+	 */
+	private function permalink_counts() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Admin settings page only.
+		$rows = $wpdb->get_results(
+			"SELECT p.post_type, COUNT(*) AS total FROM {$wpdb->posts} AS p
+			INNER JOIN {$wpdb->postmeta} AS pm ON (pm.post_id = p.ID)
+			WHERE pm.meta_key = 'custom_permalink' AND pm.meta_value != ''
+			AND p.post_status != 'trash'
+			GROUP BY p.post_type"
+		);
+
+		$counts = array();
+		foreach ( (array) $rows as $row ) {
+			$counts[ $row->post_type ] = (int) $row->total;
+		}
+
+		return $counts;
 	}
 }

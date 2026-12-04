@@ -63,12 +63,14 @@ class Custom_Permalinks {
 	 * @access private
 	 */
 	private function includes() {
+		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-settings.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-terms.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-form.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-generate-post-permalinks.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-frontend.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-admin.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types-settings.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-settings-page.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types-table.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-taxonomies.php';

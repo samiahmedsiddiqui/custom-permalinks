@@ -89,7 +89,7 @@
 				'.active-row ' + inputSelector
 			);
 
-			if (!activeInput) {
+			if (!activeInput || activeInput.readOnly) {
 				return;
 			}
 
@@ -121,6 +121,26 @@
 			}
 		});
 	});
+
+	/**
+	 * Lock the structure field and show the note while a post type is off.
+	 */
+	document
+		.querySelectorAll('input.post-type-enabled')
+		.forEach(function (checkbox) {
+			checkbox.addEventListener('change', function () {
+				const row = this.closest('tr');
+				const input = row.querySelector(inputSelector);
+				const note = row.querySelector('.post-type-disabled-note');
+
+				if (input) {
+					input.readOnly = !this.checked;
+				}
+				if (note) {
+					note.hidden = this.checked;
+				}
+			});
+		});
 
 	/**
 	 * Move tag row below the active row.

@@ -14,6 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Custom_Permalinks_Form {
 	/**
+	 * Option holding the post types turned off on the settings page.
+	 *
+	 * @since 3.4.0
+	 *
+	 * @var string
+	 */
+	const DISABLED_POST_TYPES_OPTION = 'custom_permalinks_disabled_post_types';
+
+	/**
 	 * JS file suffix extension.
 	 *
 	 * @var string
@@ -134,6 +143,22 @@ class Custom_Permalinks_Form {
 	}
 
 	/**
+	 * Check whether the post type is turned on in the plugin settings.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string $post_type Post type name.
+	 *
+	 * @return bool True unless the post type was turned off.
+	 */
+	public static function is_post_type_enabled( $post_type ) {
+		$disabled = get_option( self::DISABLED_POST_TYPES_OPTION, array() );
+
+		return ! is_array( $disabled ) || ! in_array( $post_type, $disabled, true );
+	}
+
+	/**
 	 * Check whether the permalink can be customized/generates on this post or not.
 	 *
 	 * @since 1.6.0
@@ -189,6 +214,8 @@ class Custom_Permalinks_Form {
 		} elseif ( ! isset( $public_post_types[ $post->post_type ] ) ) {
 			$check_availability = false;
 		} elseif ( '__true' === $exclude_post_types ) {
+			$check_availability = false;
+		} elseif ( ! self::is_post_type_enabled( $post->post_type ) ) {
 			$check_availability = false;
 		} elseif ( is_bool( $exclude_posts ) && $exclude_posts ) {
 			$check_availability = false;
@@ -262,13 +289,13 @@ class Custom_Permalinks_Form {
 		 * Add Capability to allow Accents letter (if required). By default, It is
 		 * disabled.
 		 */
-		$check_accents_filter = apply_filters( 'custom_permalinks_allow_accents', false );
+		$check_accents_filter = apply_filters( 'custom_permalinks_allow_accents', (bool) Custom_Permalinks_Settings::get( 'allow_accents' ) );
 
 		/*
 		 * Add Capability to allow Capital letter (if required). By default, It is
 		 * disabled.
 		 */
-		$check_caps_filter = apply_filters( 'custom_permalinks_allow_caps', false );
+		$check_caps_filter = apply_filters( 'custom_permalinks_allow_caps', (bool) Custom_Permalinks_Settings::get( 'allow_caps' ) );
 
 		$allow_accents = false;
 		$allow_caps    = false;
@@ -437,7 +464,7 @@ class Custom_Permalinks_Form {
 		 *
 		 * @since 2.4.0
 		 */
-		$trim_hyphen = apply_filters( 'custom_permalinks_redundant_hyphens', false );
+		$trim_hyphen = apply_filters( 'custom_permalinks_redundant_hyphens', (bool) Custom_Permalinks_Settings::get( 'keep_hyphens' ) );
 		if ( ! is_bool( $trim_hyphen ) || ! $trim_hyphen ) {
 			$permalink = trim( $permalink, '-' );
 		}

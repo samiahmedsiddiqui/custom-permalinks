@@ -157,7 +157,7 @@ class Custom_Permalinks_Frontend {
 		 * @param bool   $disable Whether to keep the pagination segment. Default false.
 		 * @param string $url     URL that may contain a pagination segment.
 		 */
-		if ( true === apply_filters( 'custom_permalinks_disable_remove_page_number', false, $url ) ) {
+		if ( true === apply_filters( 'custom_permalinks_disable_remove_page_number', (bool) Custom_Permalinks_Settings::get( 'keep_page_number' ), $url ) ) {
 			return $url;
 		}
 
@@ -214,7 +214,7 @@ class Custom_Permalinks_Frontend {
 	 * @return string permalink with language information.
 	 */
 	public function wpml_permalink_filter( $permalink, $language_code ) {
-		$custom_permalink   = $permalink;
+		$custom_permalink   = Custom_Permalinks_Settings::apply_trailing_slash( $permalink );
 		$trailing_permalink = trailingslashit( home_url() ) . $custom_permalink;
 		if ( $language_code ) {
 			// Start from the unfiltered home so the current language isn't already baked into the URL.
@@ -497,7 +497,7 @@ class Custom_Permalinks_Frontend {
 	private function query_post_prefix( $requested_url ) {
 		global $wpdb;
 
-		$remove_like_query = apply_filters( 'cp_remove_like_query', '__true' );
+		$remove_like_query = apply_filters( 'cp_remove_like_query', Custom_Permalinks_Settings::get( 'prefix_match' ) ? '__true' : false );
 		if ( '__true' !== $remove_like_query ) {
 			return null;
 		}
@@ -833,7 +833,9 @@ class Custom_Permalinks_Frontend {
 			 * contain trailing slash but permalink has trailing slash or vice versa)
 			 * and letter-case issue etc.
 			 */
-			if ( ! empty( $found_permalink ) && $found_permalink !== $request ) {
+			// The form links use, after the trailing slash rule.
+			$canonical_permalink = Custom_Permalinks_Settings::apply_trailing_slash( $found_permalink );
+			if ( ! empty( $found_permalink ) && $canonical_permalink !== $request ) {
 				$this->parse_request_status = false;
 
 				/*
@@ -848,7 +850,7 @@ class Custom_Permalinks_Frontend {
 					if ( ! is_bool( $avoid_redirect ) || ! $avoid_redirect ) {
 						// Append any query component.
 						$this->safe_redirect(
-							$this->add_page_number( $found_permalink )
+							$this->add_page_number( $canonical_permalink )
 								. strstr( $this->request_uri, '?' )
 						);
 
@@ -1035,8 +1037,8 @@ class Custom_Permalinks_Frontend {
 			return;
 		}
 
-		// Compare against the decoded request.
-		$custom_permalink   = rawurldecode( $custom_permalink );
+		// Compare against the decoded request, in the form the trailing slash rule asks for.
+		$custom_permalink   = Custom_Permalinks_Settings::apply_trailing_slash( rawurldecode( $custom_permalink ) );
 		$original_permalink = rawurldecode( $original_permalink );
 		$custom_length      = strlen( $custom_permalink );
 		if ( substr( $request, 0, $custom_length ) === $custom_permalink
@@ -1338,8 +1340,9 @@ class Custom_Permalinks_Frontend {
 			return $url;
 		}
 
-		$trailing_slash = '/' === substr( $custom_permalink, -1 ) ? '/' : '';
-		$pattern        = '@(/' . preg_quote( $wp_rewrite->comments_pagination_base, '@' ) . '-\d+)/?(?=[?#]|$)@';
+		$custom_permalink = Custom_Permalinks_Settings::apply_trailing_slash( $custom_permalink );
+		$trailing_slash   = '/' === substr( $custom_permalink, -1 ) ? '/' : '';
+		$pattern          = '@(/' . preg_quote( $wp_rewrite->comments_pagination_base, '@' ) . '-\d+)/?(?=[?#]|$)@';
 
 		return preg_replace( $pattern, '$1' . $trailing_slash, $url );
 	}
