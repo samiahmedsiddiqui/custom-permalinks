@@ -53,13 +53,12 @@ final class Custom_Permalinks_Taxonomies {
 	 * @since 3.4.0
 	 * @access private
 	 *
-	 * @param string $select      Columns to select.
-	 * @param int    $per_page    Results per page, or 0 to count.
-	 * @param int    $page_offset Results to skip.
+	 * @param int $per_page    Results per page, or 0 to count.
+	 * @param int $page_offset Results to skip.
 	 *
 	 * @return array|int Rows, or the count when `$per_page` is 0.
 	 */
-	private static function query_meta_permalinks( $select, $per_page = 0, $page_offset = 0 ) {
+	private static function query_meta_permalinks( $per_page = 0, $page_offset = 0 ) {
 		global $wpdb;
 
 		$search = '';
@@ -69,23 +68,38 @@ final class Custom_Permalinks_Taxonomies {
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$sql  = "SELECT $select FROM $wpdb->termmeta AS tm" .
-			" INNER JOIN $wpdb->term_taxonomy AS tt ON tt.term_id = tm.term_id" .
-			" WHERE tm.meta_key = %s AND tm.meta_value != '' AND tt.taxonomy IN ('category', 'post_tag')" .
-			' AND tm.meta_value LIKE %s';
-		$args = array( Custom_Permalinks_Terms::META_KEY, '%' . $wpdb->esc_like( $search ) . '%' );
+		$like = '%' . $wpdb->esc_like( $search ) . '%';
 
+		// Literal SQL in each prepare() call, so the query is never built from variables.
 		if ( ! $per_page ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-			return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(DISTINCT tm.term_id) FROM $wpdb->termmeta AS tm
+					INNER JOIN $wpdb->term_taxonomy AS tt ON tt.term_id = tm.term_id
+					WHERE tm.meta_key = %s AND tm.meta_value != '' AND tt.taxonomy IN ('category', 'post_tag')
+					AND tm.meta_value LIKE %s",
+					Custom_Permalinks_Terms::META_KEY,
+					$like
+				)
+			);
 		}
 
-		$sql   .= ' GROUP BY tm.term_id ORDER BY tm.term_id DESC LIMIT %d, %d';
-		$args[] = $page_offset;
-		$args[] = $per_page;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		return $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT tm.term_id, MIN(tm.meta_value) AS meta_value, MIN(tt.taxonomy) AS taxonomy
+				FROM $wpdb->termmeta AS tm
+				INNER JOIN $wpdb->term_taxonomy AS tt ON tt.term_id = tm.term_id
+				WHERE tm.meta_key = %s AND tm.meta_value != '' AND tt.taxonomy IN ('category', 'post_tag')
+				AND tm.meta_value LIKE %s
+				GROUP BY tm.term_id ORDER BY tm.term_id DESC LIMIT %d, %d",
+				Custom_Permalinks_Terms::META_KEY,
+				$like,
+				$page_offset,
+				$per_page
+			)
+		);
 	}
 
 	/**
@@ -101,7 +115,7 @@ final class Custom_Permalinks_Taxonomies {
 	 */
 	private static function get_meta_permalinks( $per_page, $page_offset ) {
 		$taxonomies = array();
-		$rows       = self::query_meta_permalinks( 'tm.term_id, MIN(tm.meta_value) AS meta_value, MIN(tt.taxonomy) AS taxonomy', $per_page, $page_offset );
+		$rows       = self::query_meta_permalinks( $per_page, $page_offset );
 		foreach ( $rows as $row ) {
 			$taxonomies[] = array(
 				'ID'        => (int) $row->term_id,
@@ -125,7 +139,7 @@ final class Custom_Permalinks_Taxonomies {
 		$cache_name       = self::get_cache_key( 'total_taxonomies_result' );
 		$total_taxonomies = wp_cache_get( $cache_name, 'custom_permalinks' );
 		if ( false === $total_taxonomies && Custom_Permalinks_Terms::is_migrated() ) {
-			$total_taxonomies = self::query_meta_permalinks( 'COUNT(DISTINCT tm.term_id)' );
+			$total_taxonomies = self::query_meta_permalinks();
 			wp_cache_set( $cache_name, $total_taxonomies, 'custom_permalinks', 60 );
 		}
 
