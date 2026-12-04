@@ -48,6 +48,72 @@ final class Custom_Permalinks_Taxonomies {
 	}
 
 	/**
+	 * Query term meta permalinks, filtered by the list search.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $select      Columns to select.
+	 * @param int    $per_page    Results per page, or 0 to count.
+	 * @param int    $page_offset Results to skip.
+	 *
+	 * @return array|int Rows, or the count when `$per_page` is 0.
+	 */
+	private static function query_meta_permalinks( $select, $per_page = 0, $page_offset = 0 ) {
+		global $wpdb;
+
+		$search = '';
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_REQUEST['s'] ) && ! empty( $_REQUEST['s'] ) ) {
+			$search = ltrim( sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ), '/' );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		$sql  = "SELECT $select FROM $wpdb->termmeta AS tm" .
+			" INNER JOIN $wpdb->term_taxonomy AS tt ON tt.term_id = tm.term_id" .
+			" WHERE tm.meta_key = %s AND tm.meta_value != '' AND tt.taxonomy IN ('category', 'post_tag')" .
+			' AND tm.meta_value LIKE %s';
+		$args = array( Custom_Permalinks_Terms::META_KEY, '%' . $wpdb->esc_like( $search ) . '%' );
+
+		if ( ! $per_page ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+			return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+		}
+
+		$sql   .= ' GROUP BY tm.term_id ORDER BY tm.term_id DESC LIMIT %d, %d';
+		$args[] = $page_offset;
+		$args[] = $per_page;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		return $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * Get one page of term meta permalinks, newest term first.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param int $per_page    Results per page.
+	 * @param int $page_offset Results to skip.
+	 *
+	 * @return array
+	 */
+	private static function get_meta_permalinks( $per_page, $page_offset ) {
+		$taxonomies = array();
+		$rows       = self::query_meta_permalinks( 'tm.term_id, MIN(tm.meta_value) AS meta_value, MIN(tt.taxonomy) AS taxonomy', $per_page, $page_offset );
+		foreach ( $rows as $row ) {
+			$taxonomies[] = array(
+				'ID'        => (int) $row->term_id,
+				'permalink' => $row->meta_value,
+				'type'      => 'post_tag' === $row->taxonomy ? 'tag' : $row->taxonomy,
+			);
+		}
+
+		return $taxonomies;
+	}
+
+	/**
 	 * Returns the count of records in the database.
 	 *
 	 * @since 2.0.0
@@ -58,6 +124,11 @@ final class Custom_Permalinks_Taxonomies {
 	public static function total_permalinks() {
 		$cache_name       = self::get_cache_key( 'total_taxonomies_result' );
 		$total_taxonomies = wp_cache_get( $cache_name, 'custom_permalinks' );
+		if ( false === $total_taxonomies && Custom_Permalinks_Terms::is_migrated() ) {
+			$total_taxonomies = self::query_meta_permalinks( 'COUNT(DISTINCT tm.term_id)' );
+			wp_cache_set( $cache_name, $total_taxonomies, 'custom_permalinks', 60 );
+		}
+
 		if ( false === $total_taxonomies ) {
 			$search_taxonomy  = array();
 			$taxonomy_table   = get_option( 'custom_permalink_table' );
@@ -105,6 +176,11 @@ final class Custom_Permalinks_Taxonomies {
 	public static function get_permalinks( $per_page = 20, $page_number = 1 ) {
 		$cache_name = self::get_cache_key( 'taxonomies_results', array( $per_page, $page_number ) );
 		$taxonomies = wp_cache_get( $cache_name, 'custom_permalinks' );
+		if ( false === $taxonomies && Custom_Permalinks_Terms::is_migrated() ) {
+			$taxonomies = self::get_meta_permalinks( $per_page, ( $page_number - 1 ) * $per_page );
+			wp_cache_set( $cache_name, $taxonomies, 'custom_permalinks', 60 );
+		}
+
 		if ( false === $taxonomies ) {
 			$page_offset     = ( $page_number - 1 ) * $per_page;
 			$taxonomy_table  = get_option( 'custom_permalink_table' );

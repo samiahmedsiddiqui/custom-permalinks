@@ -2,7 +2,7 @@
 /**
  * CustomPermalinks Uninstall
  *
- * Deletes Option and Post Permalinks on uninstalling the Plugin.
+ * Deletes Option, Post and Term Permalinks on uninstalling the Plugin.
  *
  * @package CustomPermalinks
  * @since 1.2.18
@@ -13,7 +13,11 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_post_meta_by_key( 'custom_permalink' );
+delete_metadata( 'term', 0, 'custom_permalink', '', true );
 delete_option( 'custom_permalink_table' );
+delete_option( 'custom_permalinks_term_migration' );
+delete_transient( 'custom_permalinks_term_migration_lock' );
+wp_clear_scheduled_hook( 'custom_permalinks_migrate_terms' );
 delete_option( 'custom_permalinks_post_types_settings' );
 
 $wp_role = get_role( 'administrator' );

@@ -78,18 +78,21 @@ class Custom_Permalinks_Form {
 		add_action( 'added_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( $this, 'post_meta_changed' ), 10, 3 );
+		add_action( 'added_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
+		add_action( 'updated_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
+		add_action( 'deleted_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'add_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 		add_action( 'update_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 	}
 
 	/**
-	 * Clear the admin permalink list cache when a post permalink changes.
+	 * Clear the admin permalink list cache when a post or term permalink changes.
 	 *
 	 * @since 3.3.0
 	 * @access public
 	 *
 	 * @param int|array $meta_id   Meta ID(s).
-	 * @param int       $object_id Post ID.
+	 * @param int       $object_id Post or term ID.
 	 * @param string    $meta_key  Meta key.
 	 *
 	 * @return void
@@ -1215,8 +1218,6 @@ class Custom_Permalinks_Form {
 					return;
 				}
 
-				$this->delete_term_permalink( $term_id );
-
 				$language_code = '';
 				if ( isset( $term->term_taxonomy_id ) ) {
 					$term_type = 'category';
@@ -1235,21 +1236,14 @@ class Custom_Permalinks_Form {
 				}
 
 				$permalink = $this->sanitize_permalink( $new_permalink, $language_code );
-				$table     = get_option( 'custom_permalink_table' );
-
-				if ( ! is_array( $table ) ) {
-					$table = array();
+				if ( ! $permalink ) {
+					return;
 				}
 
-				if ( $permalink && ! array_key_exists( $permalink, $table ) ) {
-					$table[ $permalink ] = array(
-						'id'   => $term_id,
-						'kind' => $taxonomy_name,
-						'slug' => $term->slug,
-					);
+				$saved = Custom_Permalinks_Terms::save( $term_id, $permalink, $taxonomy_name, $term->slug );
+				if ( is_wp_error( $saved ) ) {
+					Custom_Permalinks_Terms::add_save_error( $saved );
 				}
-
-				update_option( 'custom_permalink_table', $table );
 			}
 		}
 	}
@@ -1264,17 +1258,7 @@ class Custom_Permalinks_Form {
 	 * @return void
 	 */
 	public function delete_term_permalink( $term_id ) {
-		$table = get_option( 'custom_permalink_table' );
-		if ( $table ) {
-			foreach ( $table as $link => $info ) {
-				if ( $info['id'] === (int) $term_id ) {
-					unset( $table[ $link ] );
-					break;
-				}
-			}
-		}
-
-		update_option( 'custom_permalink_table', $table );
+		Custom_Permalinks_Terms::delete( $term_id );
 	}
 
 	/**
