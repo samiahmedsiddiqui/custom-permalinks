@@ -767,8 +767,9 @@ class Custom_Permalinks_Frontend {
 			$table = get_option( 'custom_permalink_table' );
 			if ( $table ) {
 				$term_permalink = false;
+				$native_post_id = null;
 				foreach ( $table as $table_key => $term ) {
-					$permalink   = rawurldecode( $table_key );
+					$permalink   = rawurldecode( (string) $table_key );
 					$perm_length = strlen( $permalink );
 					if ( ! $term_permalink
 						&& null !== $original_url
@@ -780,6 +781,22 @@ class Custom_Permalinks_Frontend {
 					if ( substr( $request_no_slash, 0, $perm_length ) === $permalink
 						|| substr( $request_no_slash . '/', 0, $perm_length ) === $permalink
 					) {
+						// Leave posts under the term's path, e.g. `/%category%/%postname%/`, to WordPress.
+						if ( trim( $permalink, '/' ) !== $request_no_slash ) {
+							if ( null === $native_post_id ) {
+								self::$skip_url_to_postid = true;
+								try {
+									$native_post_id = url_to_postid( $request_no_slash );
+								} finally {
+									self::$skip_url_to_postid = false;
+								}
+							}
+
+							if ( 0 !== $native_post_id ) {
+								continue;
+							}
+						}
+
 						$term_permalink = true;
 
 						/*

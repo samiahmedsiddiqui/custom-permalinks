@@ -86,4 +86,72 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 
 		$this->assertArrayNotHasKey( 'custom-news/', (array) get_option( 'custom_permalink_table', array() ) );
 	}
+
+	/**
+	 * Set up a numeric category whose custom permalink is its own slug, under `/%category%/%postname%/`.
+	 *
+	 * @param string $permalink Custom permalink for the category.
+	 *
+	 * @return array Category and post IDs.
+	 */
+	private function set_up_category_base_permalink( $permalink ) {
+		$this->set_permalink_structure( '/%category%/%postname%/' );
+
+		$category = self::factory()->category->create_and_get( array( 'slug' => '101' ) );
+		$post_id  = self::factory()->post->create(
+			array(
+				'post_name'     => 'post-name',
+				'post_category' => array( $category->term_id ),
+			)
+		);
+		$this->set_term_permalink( $category, $permalink );
+
+		return array( $category->term_id, $post_id );
+	}
+
+	/**
+	 * Category permalinks with and without a trailing slash.
+	 *
+	 * @return array
+	 */
+	public function data_category_base_permalinks() {
+		return array(
+			'no trailing slash' => array( '101' ),
+			'trailing slash'    => array( '101/' ),
+		);
+	}
+
+	/**
+	 * Posts under a category permalink that matches their native path still load.
+	 *
+	 * @dataProvider data_category_base_permalinks
+	 *
+	 * @param string $permalink Custom permalink for the category.
+	 */
+	public function test_post_under_category_permalink_loads_post( $permalink ) {
+		list( $category_id, $post_id ) = $this->set_up_category_base_permalink( $permalink );
+
+		$this->go_to( home_url( '/101/post-name/' ) );
+
+		$this->assertTrue( is_single() );
+		$this->assertSame( $post_id, get_queried_object_id() );
+
+		$this->go_to( home_url( '/101/' ) );
+
+		$this->assertTrue( is_category() );
+		$this->assertSame( $category_id, get_queried_object_id() );
+	}
+
+	/**
+	 * Feeds under a category permalink still load the category feed.
+	 */
+	public function test_feed_under_category_permalink_loads_category_feed() {
+		list( $category_id ) = $this->set_up_category_base_permalink( '101/' );
+
+		$this->go_to( home_url( '/101/feed/' ) );
+
+		$this->assertTrue( is_feed() );
+		$this->assertTrue( is_category() );
+		$this->assertSame( $category_id, get_queried_object_id() );
+	}
 }

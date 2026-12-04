@@ -172,6 +172,7 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 * Bug:
   * Fixed [a `-2` being added to custom permalinks](https://wordpress.org/support/topic/some-url-have-a-2-at-the-end/) when a media file (attachment) had the same slug.
+  * Fixed [posts returning a 404](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/55) when their category's custom permalink matched the start of their URL (e.g. a `101` category with posts at `101/post-name/` under the `/%category%/%postname%/` structure).
 
 = 3.3.3 - Oct 13, 2026 =
 
