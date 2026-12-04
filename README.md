@@ -449,7 +449,7 @@ add_filter( 'custom_permalinks_disable_remove_page_number', '__return_true' );
 
 ## Development
 
-Contributions are welcome. To work on the plugin you need Node.js 20.19 or later, Composer, and Docker (for the tests).
+Contributions are welcome. To work on the plugin you need Node.js 22.13 or later, Composer, and Docker (for the tests).
 
 ```bash
 npm install
