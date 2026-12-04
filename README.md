@@ -247,9 +247,9 @@ add_filter( 'custom_permalinks_allow_caps', '__return_true' );
 
 ---
 
-### Allow Redundant Hyphens in Permalinks
+### Keep Hyphens at the Start and End of Permalinks
 
-Allow permalinks to contain redundant hyphens (e.g., --):
+By default, hyphens at the start and end of a permalink are trimmed (`-sale-` becomes `sale`). Keep them with this filter, or with **Keep hyphens at the start and end of a permalink** in **Custom Permalinks > Settings > General**. Repeated hyphens (`--`) are always collapsed to one.
 
 ```php
 add_filter( 'custom_permalinks_redundant_hyphens', '__return_true' );
