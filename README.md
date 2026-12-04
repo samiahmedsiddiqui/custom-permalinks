@@ -109,7 +109,7 @@ Yes. Custom Permalinks supports posts, pages, any public custom post type, and c
 
 #### Does it work with custom post types, like WooCommerce products?
 
-Yes. You can set an individual custom permalink on any public custom post type, or define an automatic permalink structure for the entire post type from **Custom Permalinks \> Post Types Settings**.
+Yes. You can set an individual custom permalink on any public custom post type, or define an automatic permalink structure for the entire post type from **Custom Permalinks \> Settings \> Post Types**.
 
 #### Is Custom Permalinks compatible with WPML or Polylang?
 
@@ -129,7 +129,7 @@ Yes. The plugin adds a dedicated **Custom Permalinks Manager** role (and matchin
 
 #### Can I use accented letters, uppercase letters, or extra hyphens in my permalinks?
 
-By default, Custom Permalinks sanitizes permalinks the same way WordPress core does (lowercase, no accents, no repeated hyphens). Developers can lift these restrictions with the `custom_permalinks_allow_accents`, `custom_permalinks_allow_caps`, and `custom_permalinks_redundant_hyphens` filters — see [Advanced Customization and Filters](#advanced-customization-and-filters) below.
+By default, Custom Permalinks sanitizes permalinks the same way WordPress core does (lowercase, no accents, no hyphens at the start or end). You can turn on accented letters, capital letters, and hyphens at the start and end in **Custom Permalinks > Settings > General**. Developers can also use the `custom_permalinks_allow_accents`, `custom_permalinks_allow_caps`, and `custom_permalinks_redundant_hyphens` filters, which take priority over the settings — see [Advanced Customization and Filters](#advanced-customization-and-filters) below.
 
 #### A page builder's front-end preview (Cornerstone, etc.) breaks or loses its editing mode on pages with a custom permalink
 

@@ -42,6 +42,7 @@ class Custom_Permalinks_Admin {
 		$this->js_file_suffix = '-' . CUSTOM_PERMALINKS_VERSION . '.min.js';
 
 		add_action( 'admin_init', array( $this, 'privacy_policy' ) );
+		add_action( 'admin_init', array( 'Custom_Permalinks_Settings_Page', 'redirect_old_slug' ) );
 		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
 
 		add_filter(
@@ -85,10 +86,10 @@ class Custom_Permalinks_Admin {
 		);
 		$post_settings_page       = add_submenu_page(
 			'cp-post-permalinks',
-			__( 'Post Types Settings', 'custom-permalinks' ),
-			__( 'Post Types Settings', 'custom-permalinks' ),
+			__( 'Custom Permalinks Settings', 'custom-permalinks' ),
+			__( 'Settings', 'custom-permalinks' ),
 			'custom_permalinks_post_settings',
-			'custom-permalinks-post-settings',
+			Custom_Permalinks_Settings_Page::SLUG,
 			array( $this, 'post_settings_page' )
 		);
 		$about_page               = add_submenu_page(
@@ -198,12 +199,12 @@ class Custom_Permalinks_Admin {
 	}
 
 	/**
-	 * Calls another Function which shows the Post Types Settings Page.
+	 * Shows the tabbed Settings page.
 	 *
 	 * @since 3.0.0
 	 */
 	public function post_settings_page() {
-		new Custom_Permalinks_Post_Types_Settings();
+		Custom_Permalinks_Settings_Page::output();
 
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
 	}
@@ -277,6 +278,13 @@ class Custom_Permalinks_Admin {
 		array_unshift( $links, $contact_link );
 		array_unshift( $links, $support_link );
 		array_unshift( $links, $about_link );
+
+		if ( current_user_can( 'custom_permalinks_post_settings' ) ) {
+			array_unshift(
+				$links,
+				'<a href="' . esc_url( Custom_Permalinks_Settings_Page::url() ) . '">' . __( 'Settings', 'custom-permalinks' ) . '</a>'
+			);
+		}
 
 		return $links;
 	}

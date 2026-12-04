@@ -108,7 +108,7 @@ Yes. Custom Permalinks supports posts, pages, any public custom post type, and c
 
 = Does it work with custom post types, like WooCommerce products? =
 
-Yes. You can set an individual custom permalink on any public custom post type, or define an automatic permalink structure for the entire post type from **Custom Permalinks \> Post Types Settings**.
+Yes. You can set an individual custom permalink on any public custom post type, or define an automatic permalink structure for the entire post type from **Custom Permalinks \> Settings \> Post Types**.
 
 = Is Custom Permalinks compatible with WPML or Polylang? =
 
@@ -128,7 +128,7 @@ Yes. The plugin adds a dedicated **Custom Permalinks Manager** role (and matchin
 
 = Can I use accented letters, uppercase letters, or extra hyphens in my permalinks? =
 
-By default, Custom Permalinks sanitizes permalinks the same way WordPress core does (lowercase, no accents, no repeated hyphens). Developers can lift these restrictions with the `custom_permalinks_allow_accents`, `custom_permalinks_allow_caps`, and `custom_permalinks_redundant_hyphens` filters. See the [Advanced Customization and Filters section on GitHub](https://github.com/samiahmedsiddiqui/custom-permalinks#advanced-customization-and-filters).
+By default, Custom Permalinks sanitizes permalinks the same way WordPress core does (lowercase, no accents, no hyphens at the start or end). You can turn on accented letters, capital letters, and hyphens at the start and end in **Custom Permalinks > Settings > General**. Developers can also use the `custom_permalinks_allow_accents`, `custom_permalinks_allow_caps`, and `custom_permalinks_redundant_hyphens` filters, which take priority over the settings. See the [Advanced Customization and Filters section on GitHub](https://github.com/samiahmedsiddiqui/custom-permalinks#advanced-customization-and-filters).
 
 = A page builder's front-end preview (Cornerstone, etc.) breaks or loses its editing mode on pages with a custom permalink =
 
@@ -173,7 +173,10 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * Enhancement:
   * [Category and tag permalinks are now stored in term meta](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/220) instead of one option loaded on every request. Existing permalinks are moved in the background; run `wp custom-permalinks migrate-terms` or use the button on the Taxonomies Permalinks page if WP-Cron is disabled. The old `custom_permalink_table` option is still written for the next few months so downgrading keeps working.
   * Saving a category or tag permalink that another term already uses now shows an error and keeps the previous permalink, instead of silently removing it.
-  * Added an **Enabled** checkbox for each post type on the Post Types Settings page. Turning a post type off hides the permalink box and stops generating permalinks for it; custom permalinks it already has keep working. Post types turned off with the `custom_permalinks_exclude_post_type` filter are now listed as turned off by code instead of being hidden, and their permalink structure is no longer cleared when the settings are saved.
+  * New **Custom Permalinks > Settings** page with General and Post Types tabs; it replaces the Post Types Settings page, whose old address now opens the Post Types tab.
+  * The General tab sets the defaults for options that needed code before: allow accented letters, allow capital letters, keep hyphens at the start and end of a permalink, keep `/page/2/` in requested URLs, and match URLs that continue after a custom permalink (endpoints). The matching filters still take priority.
+  * Added a **Trailing slash** rule (keep as entered, always add, always remove) that applies right away: links use the chosen form and the other form gets a 301 redirect. Saved permalinks aren't changed, so switching back restores them.
+  * Added an **Enabled** checkbox for each post type on the Post Types tab. Turning a post type off hides the permalink box and stops generating permalinks for it; custom permalinks it already has keep working. Post types turned off with the `custom_permalinks_exclude_post_type` filter are now listed as turned off by code instead of being hidden, and their permalink structure is no longer cleared when the settings are saved.
 
 * Bug:
   * Fixed [a `-2` being added to custom permalinks](https://wordpress.org/support/topic/some-url-have-a-2-at-the-end/) when a media file (attachment) had the same slug.

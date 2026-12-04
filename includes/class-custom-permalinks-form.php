@@ -271,13 +271,13 @@ class Custom_Permalinks_Form {
 		 * Add Capability to allow Accents letter (if required). By default, It is
 		 * disabled.
 		 */
-		$check_accents_filter = apply_filters( 'custom_permalinks_allow_accents', false );
+		$check_accents_filter = apply_filters( 'custom_permalinks_allow_accents', (bool) Custom_Permalinks_Settings::get( 'allow_accents' ) );
 
 		/*
 		 * Add Capability to allow Capital letter (if required). By default, It is
 		 * disabled.
 		 */
-		$check_caps_filter = apply_filters( 'custom_permalinks_allow_caps', false );
+		$check_caps_filter = apply_filters( 'custom_permalinks_allow_caps', (bool) Custom_Permalinks_Settings::get( 'allow_caps' ) );
 
 		$allow_accents = false;
 		$allow_caps    = false;
@@ -446,7 +446,7 @@ class Custom_Permalinks_Form {
 		 *
 		 * @since 2.4.0
 		 */
-		$trim_hyphen = apply_filters( 'custom_permalinks_redundant_hyphens', false );
+		$trim_hyphen = apply_filters( 'custom_permalinks_redundant_hyphens', (bool) Custom_Permalinks_Settings::get( 'keep_hyphens' ) );
 		if ( ! is_bool( $trim_hyphen ) || ! $trim_hyphen ) {
 			$permalink = trim( $permalink, '-' );
 		}

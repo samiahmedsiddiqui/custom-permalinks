@@ -111,10 +111,7 @@ class Custom_Permalinks_Post_Types_Settings {
 
 		$permalink_counts = $this->permalink_counts();
 		?>
-		<div class="wrap">
-			<h1>
-				<?php esc_html_e( 'Post Types Permalinks Settings', 'custom-permalinks' ); ?>
-			</h1>
+		<div class="custom-permalinks-post-types-tab">
 
 			<?php
 			if ( ! empty( $notifications ) ) :
