@@ -70,6 +70,13 @@ final class Custom_Permalinks_Terms {
 	const TIME_LIMIT = 20;
 
 	/**
+	 * Slug and parent of terms being edited, keyed by term ID.
+	 *
+	 * @var string[]
+	 */
+	private static $locations = array();
+
+	/**
 	 * Initialize WordPress hooks.
 	 *
 	 * @since 3.4.0
@@ -84,7 +91,8 @@ final class Custom_Permalinks_Terms {
 		add_action( 'admin_post_custom_permalinks_migrate_terms', array( __CLASS__, 'admin_run_migration' ) );
 		add_action( 'admin_post_custom_permalinks_dismiss_term_report', array( __CLASS__, 'admin_dismiss_report' ) );
 		add_action( 'created_term', array( __CLASS__, 'free_default_link' ), 5, 3 );
-		add_action( 'edited_term', array( __CLASS__, 'free_default_link' ), 5, 3 );
+		add_action( 'edit_terms', array( __CLASS__, 'remember_location' ), 10, 2 );
+		add_action( 'edited_term', array( __CLASS__, 'free_moved_default_link' ), 5, 3 );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
 			WP_CLI::add_command( 'custom-permalinks migrate-terms', array( __CLASS__, 'cli_migrate' ) );
@@ -444,6 +452,50 @@ final class Custom_Permalinks_Terms {
 		}
 
 		return 0;
+	}
+
+	/**
+	 * Remember a term's slug and parent before it is edited.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function remember_location( $term_id, $taxonomy ) {
+		$term = get_term( $term_id, $taxonomy );
+		if ( $term instanceof WP_Term ) {
+			self::$locations[ $term->term_id ] = $term->slug . '|' . $term->parent;
+		}
+	}
+
+	/**
+	 * Free an edited term's default link, only if its slug or parent changed.
+	 *
+	 * Otherwise its URL, and those of posts under it, stay as they are.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function free_moved_default_link( $term_id, $tt_id, $taxonomy ) {
+		$before = isset( self::$locations[ $term_id ] ) ? self::$locations[ $term_id ] : null;
+		unset( self::$locations[ $term_id ] );
+
+		$term = get_term( $term_id, $taxonomy );
+		if ( null === $before || ! $term instanceof WP_Term || $term->slug . '|' . $term->parent === $before ) {
+			return;
+		}
+
+		self::free_default_link( $term_id, $tt_id, $taxonomy );
 	}
 
 	/**

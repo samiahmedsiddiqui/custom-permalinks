@@ -185,6 +185,19 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * Editing a term without changing its slug or parent never renames it, so post URLs under it stay.
+	 */
+	public function test_edited_term_without_move_keeps_slug() {
+		$term_id = self::factory()->category->create( array( 'slug' => 'existing' ) );
+		// An older clash, saved before this check existed.
+		update_term_meta( $this->category->term_id, Custom_Permalinks_Terms::META_KEY, 'category/existing/' );
+
+		wp_update_term( $term_id, 'category', array( 'description' => 'Edited' ) );
+
+		$this->assertSame( 'existing', get_term( $term_id )->slug );
+	}
+
+	/**
 	 * A term without a clash keeps its slug.
 	 */
 	public function test_new_term_without_clash_keeps_slug() {

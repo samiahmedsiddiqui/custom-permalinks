@@ -37,6 +37,13 @@ class Custom_Permalinks_Form {
 	private $permalink_metabox = 0;
 
 	/**
+	 * Slug, parent and status of posts being updated, keyed by post ID.
+	 *
+	 * @var string[]
+	 */
+	private $post_locations = array();
+
+	/**
 	 * Initialize WordPress Hooks.
 	 *
 	 * @since 1.2.0
@@ -47,7 +54,8 @@ class Custom_Permalinks_Form {
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'permalink_edit_box' ), 10, 2 );
 		add_action( 'save_post', array( $this, 'save_post' ), 10, 3 );
-		add_action( 'wp_insert_post', array( $this, 'free_post_default_link' ), 20, 2 );
+		add_action( 'pre_post_update', array( $this, 'remember_post_location' ), 10, 1 );
+		add_action( 'wp_insert_post', array( $this, 'free_post_default_link' ), 20, 3 );
 		add_action( 'pmxi_saved_post', array( $this, 'pmxi_post_permalink' ), 10, 3 );
 		add_action(
 			'custom_permalinks_generate_post_permalink',
@@ -1199,24 +1207,63 @@ class Custom_Permalinks_Form {
 	}
 
 	/**
+	 * Remember a post's slug, parent and status before it is updated.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	public function remember_post_location( $post_id ) {
+		$post = get_post( $post_id );
+		if ( $post instanceof WP_Post ) {
+			$this->post_locations[ $post->ID ] = $post->post_name . '|' . $post->post_parent . '|' . $post->post_status;
+		}
+	}
+
+	/**
 	 * Change a post's slug if a custom permalink already uses its default link.
+	 *
+	 * Runs only when the post is new, first published, or its slug or parent
+	 * changed, so editing a post never moves it or its child pages.
 	 *
 	 * @since 3.4.0
 	 * @access public
 	 *
 	 * @param int     $post_id Post ID.
 	 * @param WP_Post $post    Post object.
+	 * @param bool    $update  Whether an existing post was updated.
 	 *
 	 * @return void
 	 */
-	public function free_post_default_link( $post_id, $post ) {
+	public function free_post_default_link( $post_id, $post, $update = false ) {
 		global $wpdb;
+
+		$before = isset( $this->post_locations[ $post_id ] ) ? $this->post_locations[ $post_id ] : null;
+		unset( $this->post_locations[ $post_id ] );
+
+		$public = array( 'publish', 'future', 'private' );
+		if ( $update && $post instanceof WP_Post ) {
+			if ( null === $before ) {
+				return;
+			}
+
+			list( $old_name, $old_parent, $old_status ) = explode( '|', $before );
+			if ( $old_name === $post->post_name
+				&& (int) $old_parent === (int) $post->post_parent
+				&& in_array( $old_status, $public, true )
+			) {
+				return;
+			}
+		}
 
 		if ( ! $post instanceof WP_Post
 			|| '' === $post->post_name
 			|| 'attachment' === $post->post_type
 			|| wp_is_post_revision( $post )
-			|| ! in_array( $post->post_status, array( 'publish', 'future', 'private' ), true )
+			|| ! in_array( $post->post_status, $public, true )
 			|| get_post_meta( $post_id, 'custom_permalink', true )
 			// A structure will give it a custom permalink.
 			|| get_post_meta( $post_id, 'custom_permalink_regenerate_status', true )

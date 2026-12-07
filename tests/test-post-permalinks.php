@@ -432,6 +432,76 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * Editing a published page without changing its slug or parent never renames it, so its child pages stay.
+	 */
+	public function test_edited_page_without_move_keeps_slug() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'parent-page',
+			)
+		);
+		// An older clash, saved before this check existed.
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'parent-page/' );
+
+		wp_update_post(
+			array(
+				'ID'           => $page_id,
+				'post_content' => 'Edited',
+			)
+		);
+
+		$this->assertSame( 'parent-page', get_post( $page_id )->post_name );
+	}
+
+	/**
+	 * Changing a published page's slug onto a custom permalink gets a free slug.
+	 */
+	public function test_page_slug_change_onto_custom_permalink_changes_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'taken-page/' );
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'free-page',
+			)
+		);
+
+		wp_update_post(
+			array(
+				'ID'        => $page_id,
+				'post_name' => 'taken-page',
+			)
+		);
+
+		$this->assertSame( 'taken-page-2', get_post( $page_id )->post_name );
+	}
+
+	/**
+	 * Publishing a draft whose default link is taken gets a free slug.
+	 */
+	public function test_publishing_draft_onto_custom_permalink_changes_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'draft-taken/' );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_name'   => 'draft-taken',
+				'post_status' => 'draft',
+			)
+		);
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 'draft-taken-2', get_post( $post_id )->post_name );
+	}
+
+	/**
 	 * A post with its own custom permalink keeps its slug.
 	 */
 	public function test_post_with_custom_permalink_keeps_slug() {
