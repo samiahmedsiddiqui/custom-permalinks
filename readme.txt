@@ -191,6 +191,7 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
   * Fixed the privacy policy text, which said the plugin collects site details such as the URL and WordPress version. It collects and sends nothing.
   * Fixed a new or renamed category or tag being unreachable when its default URL was already another term's custom permalink (e.g. a `New 1` category at `category/new-1/` after `New` was given that permalink). Its slug now gets a number added, as WordPress does for duplicate slugs, also when a post's custom permalink uses that URL.
   * Saving a category or tag permalink that a post or page already uses, as its custom permalink or its default URL, or that another term uses as its default URL, now shows an error and keeps the previous permalink. Permalinks that differ only by a trailing slash count as the same.
+  * Fixed a new or updated post or page being unreachable when its default URL was already another post's or term's custom permalink (e.g. a `Plans and Pricing` page at `plans-and-pricing/` when the `Pricing` page uses that permalink). Its slug now gets a number added. Posts that have a custom permalink, or get one from a post type structure, keep their slug.
   * Fixed a JavaScript error on the category and tag screens.
 
 = 3.3.3 - Oct 13, 2026 =

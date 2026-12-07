@@ -469,7 +469,7 @@ final class Custom_Permalinks_Terms {
 		$path = self::default_path( $term_id );
 		if ( ! $term instanceof WP_Term || '' === $term->slug
 			|| substr( $path, -strlen( $term->slug ) ) !== $term->slug
-			|| ! self::is_taken_by_other( $path, $term->term_id )
+			|| ! self::is_custom_permalink_taken( $path, $term->term_id )
 		) {
 			return;
 		}
@@ -481,7 +481,7 @@ final class Custom_Permalinks_Terms {
 			$slug = $term->slug . '-' . $number;
 			++$number;
 		} while ( get_term_by( 'slug', $slug, $taxonomy )
-			|| self::is_taken_by_other( $prefix . $slug, $term->term_id )
+			|| self::is_custom_permalink_taken( $prefix . $slug, $term->term_id )
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -490,18 +490,19 @@ final class Custom_Permalinks_Terms {
 	}
 
 	/**
-	 * Check whether another term's custom permalink is exactly a path.
+	 * Check whether a post's or term's custom permalink is exactly a path.
 	 *
 	 * @since 3.4.0
-	 * @access private
+	 * @access public
 	 *
 	 * @param string $path    Path without leading or trailing slashes.
 	 * @param int    $term_id Term to ignore.
+	 * @param int    $post_id Post to ignore.
 	 *
 	 * @return bool
 	 */
-	private static function is_taken_by_other( $path, $term_id ) {
-		if ( self::find_post_owner( $path, false ) ) {
+	public static function is_custom_permalink_taken( $path, $term_id = 0, $post_id = 0 ) {
+		if ( self::find_post_owner( $path, false, $post_id ) ) {
 			return true;
 		}
 
@@ -523,10 +524,11 @@ final class Custom_Permalinks_Terms {
 	 *
 	 * @param string $path         Path without leading or trailing slashes.
 	 * @param bool   $default_link Also match posts' default links.
+	 * @param int    $exclude      Post to ignore.
 	 *
 	 * @return int Post ID, or 0 if no post uses it.
 	 */
-	private static function find_post_owner( $path, $default_link ) {
+	private static function find_post_owner( $path, $default_link, $exclude = 0 ) {
 		global $wpdb;
 
 		if ( '' === $path ) {
@@ -541,9 +543,11 @@ final class Custom_Permalinks_Terms {
 					"SELECT pm.post_id FROM $wpdb->postmeta AS pm
 					INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
 					WHERE pm.meta_key = 'custom_permalink'
+						AND pm.post_id != %d
 						AND p.post_status NOT IN ('inherit', 'trash', 'auto-draft')
 						AND ( pm.meta_value = %s OR pm.meta_value = %s )
 					LIMIT 1",
+					(int) $exclude,
 					$candidate,
 					$candidate . '/'
 				)

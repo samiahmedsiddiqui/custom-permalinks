@@ -47,6 +47,7 @@ class Custom_Permalinks_Form {
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'permalink_edit_box' ), 10, 2 );
 		add_action( 'save_post', array( $this, 'save_post' ), 10, 3 );
+		add_action( 'wp_insert_post', array( $this, 'free_post_default_link' ), 20, 2 );
 		add_action( 'pmxi_saved_post', array( $this, 'pmxi_post_permalink' ), 10, 3 );
 		add_action(
 			'custom_permalinks_generate_post_permalink',
@@ -1166,6 +1167,57 @@ class Custom_Permalinks_Form {
 			</table>
 			<?php
 		endif;
+	}
+
+	/**
+	 * Change a post's slug if a custom permalink already uses its default link.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int     $post_id Post ID.
+	 * @param WP_Post $post    Post object.
+	 *
+	 * @return void
+	 */
+	public function free_post_default_link( $post_id, $post ) {
+		global $wpdb;
+
+		if ( ! $post instanceof WP_Post
+			|| '' === $post->post_name
+			|| 'attachment' === $post->post_type
+			|| wp_is_post_revision( $post )
+			|| ! in_array( $post->post_status, array( 'publish', 'future', 'private' ), true )
+			|| get_post_meta( $post_id, 'custom_permalink', true )
+			// A structure will give it a custom permalink.
+			|| get_post_meta( $post_id, 'custom_permalink_regenerate_status', true )
+		) {
+			return;
+		}
+
+		$cp_frontend = new Custom_Permalinks_Frontend();
+		$path        = trim( $cp_frontend->original_post_link( $post_id ), '/' );
+		$slug        = $post->post_name;
+		if ( '' === $path || false !== strpos( $path, '?' )
+			|| substr( $path, -strlen( $slug ) ) !== $slug
+			|| ! Custom_Permalinks_Terms::is_custom_permalink_taken( $path, 0, $post_id )
+		) {
+			return;
+		}
+
+		// The link ends with the slug, so try new slugs in its place.
+		$prefix = substr( $path, 0, -strlen( $slug ) );
+		$number = 2;
+		do {
+			$candidate = $slug . '-' . $number;
+			++$number;
+		} while ( wp_unique_post_slug( $candidate, $post_id, $post->post_status, $post->post_type, $post->post_parent ) !== $candidate
+			|| Custom_Permalinks_Terms::is_custom_permalink_taken( $prefix . $candidate, 0, $post_id )
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->update( $wpdb->posts, array( 'post_name' => $candidate ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
 	}
 
 	/**
