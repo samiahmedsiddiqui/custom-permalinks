@@ -4,7 +4,7 @@ Tags: permalink, custom url, slug, redirect, seo
 Requires at least: 5.9
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 3.3.3
+Stable tag: 3.4.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -170,7 +170,7 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 == Changelog ==
 
-= 3.4.0 - Unreleased =
+= 3.4.0 - Dec 7, 2026 =
 
 * Enhancement:
   * [Category and tag permalinks are now stored in term meta](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/220) instead of one option loaded on every request. Existing permalinks are moved in the background; run `wp custom-permalinks migrate-terms` or use the button on the Taxonomies Permalinks page if WP-Cron is disabled. The old `custom_permalink_table` option is still written for the next few months so downgrading keeps working.
