@@ -553,9 +553,10 @@ class Custom_Permalinks_Form {
 				}
 
 				// Attachments don't conflict: the custom permalink is served first.
-				if ( 0 === $existing_post_id
-					|| $post_id === $existing_post_id
-					|| 'attachment' === get_post_type( $existing_post_id )
+				if ( ( 0 === $existing_post_id
+						|| $post_id === $existing_post_id
+						|| 'attachment' === get_post_type( $existing_post_id ) )
+					&& ! Custom_Permalinks_Terms::is_path_used_by_term( $permalink )
 				) {
 					break;
 				}

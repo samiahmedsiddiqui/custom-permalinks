@@ -506,14 +506,49 @@ final class Custom_Permalinks_Terms {
 			return true;
 		}
 
+		$owner = self::find_custom_owner( $path );
+
+		return $owner && $owner !== (int) $term_id;
+	}
+
+	/**
+	 * Check whether a category or tag uses a path as its custom permalink or default link.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string $path Path, with or without slashes.
+	 *
+	 * @return bool
+	 */
+	public static function is_path_used_by_term( $path ) {
+		$path = trim( $path, '/' );
+		if ( '' === $path ) {
+			return false;
+		}
+
+		return self::find_custom_owner( $path ) || self::find_default_link_owner( $path );
+	}
+
+	/**
+	 * Get the term whose custom permalink is exactly a path.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $path Path without leading or trailing slashes.
+	 *
+	 * @return int Term ID, or 0 if no term uses it.
+	 */
+	private static function find_custom_owner( $path ) {
 		$path = rawurldecode( $path );
 		foreach ( self::find_by_request( $path ) as $match ) {
-			if ( trim( $match['permalink'], '/' ) === $path && (int) $match['term_id'] !== (int) $term_id ) {
-				return true;
+			if ( trim( $match['permalink'], '/' ) === $path ) {
+				return (int) $match['term_id'];
 			}
 		}
 
-		return false;
+		return 0;
 	}
 
 	/**

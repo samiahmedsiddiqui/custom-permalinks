@@ -335,6 +335,28 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A category's custom permalink adds a number to the post permalink.
+	 */
+	public function test_term_custom_permalink_suffixes_permalink() {
+		$category = self::factory()->category->create_and_get();
+		$this->set_term_permalink( $category, 'latest-news/' );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'latest-news-2/', $this->save_requested_permalink( $post_id, 'latest-news/' ) );
+		$this->assertSame( 'latest-news-2', $this->save_requested_permalink( $post_id, 'latest-news' ) );
+	}
+
+	/**
+	 * A category's default link adds a number to the post permalink.
+	 */
+	public function test_term_default_link_suffixes_permalink() {
+		self::factory()->category->create( array( 'slug' => 'plain' ) );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'category/plain-2/', $this->save_requested_permalink( $post_id, 'category/plain/' ) );
+	}
+
+	/**
 	 * A new page whose default link is another post's custom permalink gets a free slug.
 	 */
 	public function test_new_page_default_link_clash_changes_slug() {
