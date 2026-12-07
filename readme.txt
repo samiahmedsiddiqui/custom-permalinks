@@ -163,8 +163,10 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 1. Set a custom permalink for any post or page from the Custom Permalinks box in the editor.
 2. Post Types Permalinks lists every post, page, and custom post type with a custom permalink, with search and bulk delete.
 3. Taxonomies Permalinks lists every category and tag with a custom permalink.
-4. Post Types Settings: build a permalink structure for each post type from the available tags.
+4. Settings, Post Types tab: build a permalink structure for each post type from the available tags, or turn a post type off.
 5. Set a custom permalink for a category or tag on its edit screen.
+6. Settings, General tab: choose which characters permalinks keep, the trailing slash rule, pagination and endpoint matching.
+7. Tools, URL tester: see which post or term a URL matches, what it loads and whether it redirects.
 
 == Changelog ==
 
@@ -253,6 +255,9 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * For the changelog of earlier versions, please refer to the separate changelog.txt file.
 
 == Upgrade Notice ==
+
+= 3.4.0 =
+Recommended update: adds Settings and Tools pages, moves category and tag permalinks to term meta in the background (downgrading still works), and stops posts, pages, categories and tags from sharing a URL. Also fixes stale permalinks with object caches and media files adding -2.
 
 = 3.3.2 =
 Recommended update: fixes custom permalinks in non-Latin scripts (e.g. Persian) returning a 404 since 3.3.0 when a shorter custom permalink matched the start of the URL, and with an endpoint such as /feed/ appended.
