@@ -189,7 +189,8 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
   * Fixed posts loading at an old URL, or the wrong post loading, for up to a day after a custom permalink was changed, imported, or the post was trashed or restored, on sites with a persistent object cache (Redis, Memcached).
   * Fixed permalinks that differ only by `/` or `-` (e.g. `alpha/beta` and `alpha-beta`) sharing a cache entry, so one could load the other's post.
   * Fixed the privacy policy text, which said the plugin collects site details such as the URL and WordPress version. It collects and sends nothing.
-  * Fixed a new or renamed category or tag being unreachable when its default URL was already another term's custom permalink (e.g. a `New 1` category at `category/new-1/` after `New` was given that permalink). Its slug now gets a number added, as WordPress does for duplicate slugs, and saving a custom permalink that is another term's default URL shows an error.
+  * Fixed a new or renamed category or tag being unreachable when its default URL was already another term's custom permalink (e.g. a `New 1` category at `category/new-1/` after `New` was given that permalink). Its slug now gets a number added, as WordPress does for duplicate slugs, also when a post's custom permalink uses that URL.
+  * Saving a category or tag permalink that a post or page already uses, as its custom permalink or its default URL, or that another term uses as its default URL, now shows an error and keeps the previous permalink. Permalinks that differ only by a trailing slash count as the same.
   * Fixed a JavaScript error on the category and tag screens.
 
 = 3.3.3 - Oct 13, 2026 =

@@ -322,10 +322,33 @@ final class Custom_Permalinks_Terms {
 	 */
 	public static function save( $term_id, $permalink, $kind, $slug ) {
 		$term_id = (int) $term_id;
-		$owner   = self::find_owner( $permalink );
+		$path    = trim( $permalink, '/' );
+		$owner   = 0;
+		foreach ( array( $path, $path . '/', $permalink ) as $candidate ) {
+			$found = self::find_owner( $candidate );
+			if ( $found && $found !== $term_id ) {
+				$owner = $found;
+				break;
+			}
+		}
 		if ( ! $owner ) {
 			$owner = self::find_default_link_owner( $permalink );
 		}
+
+		$post_id = $owner ? 0 : self::find_post_owner( $path, true );
+		if ( $post_id ) {
+			return new WP_Error(
+				'custom_permalinks_duplicate',
+				sprintf(
+					/* translators: 1: Permalink, 2: Post title. */
+					__( 'The permalink "%1$s" is already used by "%2$s". The previous permalink was kept.', 'custom-permalinks' ),
+					urldecode( $permalink ),
+					get_the_title( $post_id )
+				),
+				array( 'post_id' => $post_id )
+			);
+		}
+
 		if ( $owner && $owner !== $term_id ) {
 			return new WP_Error(
 				'custom_permalinks_duplicate',
@@ -478,6 +501,10 @@ final class Custom_Permalinks_Terms {
 	 * @return bool
 	 */
 	private static function is_taken_by_other( $path, $term_id ) {
+		if ( self::find_post_owner( $path, false ) ) {
+			return true;
+		}
+
 		$path = rawurldecode( $path );
 		foreach ( self::find_by_request( $path ) as $match ) {
 			if ( trim( $match['permalink'], '/' ) === $path && (int) $match['term_id'] !== (int) $term_id ) {
@@ -486,6 +513,64 @@ final class Custom_Permalinks_Terms {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Get the post that uses a path as its custom permalink or, optionally, its default link.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $path         Path without leading or trailing slashes.
+	 * @param bool   $default_link Also match posts' default links.
+	 *
+	 * @return int Post ID, or 0 if no post uses it.
+	 */
+	private static function find_post_owner( $path, $default_link ) {
+		global $wpdb;
+
+		if ( '' === $path ) {
+			return 0;
+		}
+
+		$candidates = array_unique( array( $path, utf8_uri_encode( rawurldecode( $path ) ) ) );
+		foreach ( $candidates as $candidate ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$post_id = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT pm.post_id FROM $wpdb->postmeta AS pm
+					INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
+					WHERE pm.meta_key = 'custom_permalink'
+						AND p.post_status NOT IN ('inherit', 'trash', 'auto-draft')
+						AND ( pm.meta_value = %s OR pm.meta_value = %s )
+					LIMIT 1",
+					$candidate,
+					$candidate . '/'
+				)
+			);
+			if ( $post_id ) {
+				return $post_id;
+			}
+		}
+
+		if ( ! $default_link ) {
+			return 0;
+		}
+
+		// Only native links, so custom permalinks don't loop back here.
+		Custom_Permalinks_Frontend::$skip_url_to_postid = true;
+		try {
+			$post_id = url_to_postid( home_url( '/' . $path . '/' ) );
+		} finally {
+			Custom_Permalinks_Frontend::$skip_url_to_postid = false;
+		}
+
+		// Attachments don't conflict: the custom permalink is served first.
+		if ( $post_id && 'attachment' !== get_post_type( $post_id ) ) {
+			return $post_id;
+		}
+
+		return 0;
 	}
 
 	/**

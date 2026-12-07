@@ -204,4 +204,58 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 		$this->assertSame( $tag->term_id, $result->get_error_data()['term_id'] );
 		$this->assertSame( 'custom-news/', Custom_Permalinks_Terms::get_permalink( $this->category->term_id ) );
 	}
+
+	/**
+	 * A custom permalink can't take another term's custom permalink with a different trailing slash.
+	 */
+	public function test_save_rejects_other_terms_permalink_without_slash() {
+		$tag    = self::factory()->tag->create_and_get();
+		$result = Custom_Permalinks_Terms::save( $tag->term_id, 'custom-news', 'tag', $tag->slug );
+
+		$this->assertWPError( $result );
+		$this->assertSame( $this->category->term_id, $result->get_error_data()['term_id'] );
+	}
+
+	/**
+	 * A custom permalink can't take a post's custom permalink.
+	 */
+	public function test_save_rejects_post_custom_permalink() {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, 'custom_permalink', 'blog/hello/' );
+
+		$result = Custom_Permalinks_Terms::save( $this->category->term_id, 'blog/hello', 'category', 'news' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( $post_id, $result->get_error_data()['post_id'] );
+		$this->assertSame( 'custom-news/', Custom_Permalinks_Terms::get_permalink( $this->category->term_id ) );
+	}
+
+	/**
+	 * A custom permalink can't take a page's default link.
+	 */
+	public function test_save_rejects_post_default_link() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'about',
+			)
+		);
+
+		$result = Custom_Permalinks_Terms::save( $this->category->term_id, 'about/', 'category', 'news' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( $page_id, $result->get_error_data()['post_id'] );
+	}
+
+	/**
+	 * A new term whose default link is a post's custom permalink gets a free slug.
+	 */
+	public function test_new_term_default_link_post_clash_changes_slug() {
+		$post_id = self::factory()->post->create();
+		update_post_meta( $post_id, 'custom_permalink', 'category/blog/' );
+
+		$term_id = self::factory()->category->create( array( 'slug' => 'blog' ) );
+
+		$this->assertSame( 'blog-2', get_term( $term_id )->slug );
+	}
 }
