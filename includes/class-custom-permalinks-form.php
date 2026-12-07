@@ -39,7 +39,7 @@ class Custom_Permalinks_Form {
 	/**
 	 * Slug, parent and status of posts being updated, keyed by post ID.
 	 *
-	 * @var string[]
+	 * @var array[]
 	 */
 	private $post_locations = array();
 
@@ -1219,7 +1219,7 @@ class Custom_Permalinks_Form {
 	public function remember_post_location( $post_id ) {
 		$post = get_post( $post_id );
 		if ( $post instanceof WP_Post ) {
-			$this->post_locations[ $post->ID ] = $post->post_name . '|' . $post->post_parent . '|' . $post->post_status;
+			$this->post_locations[ $post->ID ] = array( $post->post_name, (int) $post->post_parent, $post->post_status );
 		}
 	}
 
@@ -1250,9 +1250,9 @@ class Custom_Permalinks_Form {
 				return;
 			}
 
-			list( $old_name, $old_parent, $old_status ) = explode( '|', $before );
+			list( $old_name, $old_parent, $old_status ) = $before;
 			if ( $old_name === $post->post_name
-				&& (int) $old_parent === (int) $post->post_parent
+				&& (int) $post->post_parent === $old_parent
 				&& in_array( $old_status, $public, true )
 			) {
 				return;
@@ -1281,14 +1281,14 @@ class Custom_Permalinks_Form {
 			return;
 		}
 
-		// The link ends with the slug, so try new slugs in its place.
-		$prefix = substr( $path, 0, -strlen( $slug ) );
-		$number = 2;
-		do {
-			$candidate = $slug . '-' . $number;
-			++$number;
-		} while ( wp_unique_post_slug( $candidate, $post_id, $post->post_status, $post->post_type, $post->post_parent ) !== $candidate
-			|| Custom_Permalinks_Terms::is_custom_permalink_taken( $prefix . $candidate, 0, $post_id )
+		$candidate = Custom_Permalinks_Terms::free_slug(
+			$slug,
+			$path,
+			function ( $candidate ) use ( $post ) {
+				return wp_unique_post_slug( $candidate, $post->ID, $post->post_status, $post->post_type, $post->post_parent ) !== $candidate;
+			},
+			0,
+			$post_id
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery

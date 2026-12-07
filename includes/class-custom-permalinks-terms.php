@@ -72,7 +72,7 @@ final class Custom_Permalinks_Terms {
 	/**
 	 * Slug and parent of terms being edited, keyed by term ID.
 	 *
-	 * @var string[]
+	 * @var array[]
 	 */
 	private static $locations = array();
 
@@ -331,16 +331,9 @@ final class Custom_Permalinks_Terms {
 	public static function save( $term_id, $permalink, $kind, $slug ) {
 		$term_id = (int) $term_id;
 		$path    = trim( $permalink, '/' );
-		$owner   = 0;
-		foreach ( array( $path, $path . '/', $permalink ) as $candidate ) {
-			$found = self::find_owner( $candidate );
-			if ( $found && $found !== $term_id ) {
-				$owner = $found;
-				break;
-			}
-		}
-		if ( ! $owner ) {
-			$owner = self::find_default_link_owner( $permalink );
+		$owner   = self::find_custom_owner( $path );
+		if ( ! $owner || $owner === $term_id ) {
+			$owner = self::find_default_link_owner( $path );
 		}
 
 		$post_id = $owner ? 0 : self::find_post_owner( $path, true );
@@ -468,7 +461,7 @@ final class Custom_Permalinks_Terms {
 	public static function remember_location( $term_id, $taxonomy ) {
 		$term = get_term( $term_id, $taxonomy );
 		if ( $term instanceof WP_Term ) {
-			self::$locations[ $term->term_id ] = $term->slug . '|' . $term->parent;
+			self::$locations[ $term->term_id ] = array( $term->slug, (int) $term->parent );
 		}
 	}
 
@@ -491,7 +484,7 @@ final class Custom_Permalinks_Terms {
 		unset( self::$locations[ $term_id ] );
 
 		$term = get_term( $term_id, $taxonomy );
-		if ( null === $before || ! $term instanceof WP_Term || $term->slug . '|' . $term->parent === $before ) {
+		if ( null === $before || ! $term instanceof WP_Term || array( $term->slug, (int) $term->parent ) === $before ) {
 			return;
 		}
 
@@ -526,19 +519,45 @@ final class Custom_Permalinks_Terms {
 			return;
 		}
 
-		// The link ends with the slug, so try new slugs in its place.
-		$prefix = substr( $path, 0, -strlen( $term->slug ) );
-		$number = 2;
-		do {
-			$slug = $term->slug . '-' . $number;
-			++$number;
-		} while ( get_term_by( 'slug', $slug, $taxonomy )
-			|| self::is_custom_permalink_taken( $prefix . $slug, $term->term_id )
+		$slug = self::free_slug(
+			$term->slug,
+			$path,
+			function ( $candidate ) use ( $taxonomy ) {
+				return (bool) get_term_by( 'slug', $candidate, $taxonomy );
+			},
+			$term->term_id
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->update( $wpdb->terms, array( 'slug' => $slug ), array( 'term_id' => $term->term_id ) );
 		clean_term_cache( $term->term_id, $taxonomy );
+	}
+
+	/**
+	 * Get the first numbered slug whose default link no custom permalink uses.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string   $slug         Current slug, which ends the default link.
+	 * @param string   $path         Default link path without leading or trailing slashes.
+	 * @param callable $slug_is_used Whether WordPress already gives a slug to another item.
+	 * @param int      $term_id      Term to ignore.
+	 * @param int      $post_id      Post to ignore.
+	 *
+	 * @return string Free slug.
+	 */
+	public static function free_slug( $slug, $path, $slug_is_used, $term_id = 0, $post_id = 0 ) {
+		$prefix = substr( $path, 0, -strlen( $slug ) );
+		$number = 2;
+		do {
+			$candidate = $slug . '-' . $number;
+			++$number;
+		} while ( $slug_is_used( $candidate )
+			|| self::is_custom_permalink_taken( $prefix . $candidate, $term_id, $post_id )
+		);
+
+		return $candidate;
 	}
 
 	/**
@@ -622,26 +641,28 @@ final class Custom_Permalinks_Terms {
 			return 0;
 		}
 
-		$candidates = array_unique( array( $path, utf8_uri_encode( rawurldecode( $path ) ) ) );
-		foreach ( $candidates as $candidate ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$post_id = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT pm.post_id FROM $wpdb->postmeta AS pm
-					INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
-					WHERE pm.meta_key = 'custom_permalink'
-						AND pm.post_id != %d
-						AND p.post_status NOT IN ('inherit', 'trash', 'auto-draft')
-						AND ( pm.meta_value = %s OR pm.meta_value = %s )
-					LIMIT 1",
-					(int) $exclude,
-					$candidate,
-					$candidate . '/'
-				)
-			);
-			if ( $post_id ) {
-				return $post_id;
-			}
+		// Permalinks saved under an English locale are stored percent-encoded.
+		$encoded = utf8_uri_encode( rawurldecode( $path ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$post_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT pm.post_id FROM $wpdb->postmeta AS pm
+				INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
+				WHERE pm.meta_key = 'custom_permalink'
+					AND pm.post_id != %d
+					AND p.post_status NOT IN ('inherit', 'trash', 'auto-draft')
+					AND pm.meta_value IN ( %s, %s, %s, %s )
+				LIMIT 1",
+				(int) $exclude,
+				$path,
+				$path . '/',
+				$encoded,
+				$encoded . '/'
+			)
+		);
+		if ( $post_id ) {
+			return $post_id;
 		}
 
 		if ( ! $default_link ) {
