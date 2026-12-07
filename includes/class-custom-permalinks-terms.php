@@ -83,6 +83,8 @@ final class Custom_Permalinks_Terms {
 		add_action( 'admin_notices', array( __CLASS__, 'admin_notices' ) );
 		add_action( 'admin_post_custom_permalinks_migrate_terms', array( __CLASS__, 'admin_run_migration' ) );
 		add_action( 'admin_post_custom_permalinks_dismiss_term_report', array( __CLASS__, 'admin_dismiss_report' ) );
+		add_action( 'created_term', array( __CLASS__, 'free_default_link' ), 5, 3 );
+		add_action( 'edited_term', array( __CLASS__, 'free_default_link' ), 5, 3 );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
 			WP_CLI::add_command( 'custom-permalinks migrate-terms', array( __CLASS__, 'cli_migrate' ) );
@@ -321,6 +323,9 @@ final class Custom_Permalinks_Terms {
 	public static function save( $term_id, $permalink, $kind, $slug ) {
 		$term_id = (int) $term_id;
 		$owner   = self::find_owner( $permalink );
+		if ( ! $owner ) {
+			$owner = self::find_default_link_owner( $permalink );
+		}
 		if ( $owner && $owner !== $term_id ) {
 			return new WP_Error(
 				'custom_permalinks_duplicate',
@@ -370,6 +375,117 @@ final class Custom_Permalinks_Terms {
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Get a term's default link path, without custom permalinks.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param int $term_id Term ID.
+	 *
+	 * @return string Path without leading or trailing slashes.
+	 */
+	private static function default_path( $term_id ) {
+		$frontend = new Custom_Permalinks_Frontend();
+
+		return trim( $frontend->original_term_link( $term_id ), '/' );
+	}
+
+	/**
+	 * Get the category or tag whose default link is a permalink.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $permalink Permalink.
+	 *
+	 * @return int Term ID, or 0 if no term without a custom permalink has it.
+	 */
+	private static function find_default_link_owner( $permalink ) {
+		$path = trim( $permalink, '/' );
+		if ( '' === $path ) {
+			return 0;
+		}
+
+		$slug = basename( $path );
+		foreach ( array( 'category', 'post_tag' ) as $taxonomy ) {
+			$term = get_term_by( 'slug', $slug, $taxonomy );
+			if ( $term instanceof WP_Term
+				&& ! self::get_permalink( $term->term_id )
+				&& self::default_path( $term->term_id ) === $path
+			) {
+				return (int) $term->term_id;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Change a term's slug if another term's custom permalink uses its default link.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function free_default_link( $term_id, $tt_id, $taxonomy ) {
+		global $wpdb;
+
+		if ( 'category' !== $taxonomy && 'post_tag' !== $taxonomy ) {
+			return;
+		}
+
+		$term = get_term( $term_id, $taxonomy );
+		$path = self::default_path( $term_id );
+		if ( ! $term instanceof WP_Term || '' === $term->slug
+			|| substr( $path, -strlen( $term->slug ) ) !== $term->slug
+			|| ! self::is_taken_by_other( $path, $term->term_id )
+		) {
+			return;
+		}
+
+		// The link ends with the slug, so try new slugs in its place.
+		$prefix = substr( $path, 0, -strlen( $term->slug ) );
+		$number = 2;
+		do {
+			$slug = $term->slug . '-' . $number;
+			++$number;
+		} while ( get_term_by( 'slug', $slug, $taxonomy )
+			|| self::is_taken_by_other( $prefix . $slug, $term->term_id )
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->update( $wpdb->terms, array( 'slug' => $slug ), array( 'term_id' => $term->term_id ) );
+		clean_term_cache( $term->term_id, $taxonomy );
+	}
+
+	/**
+	 * Check whether another term's custom permalink is exactly a path.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $path    Path without leading or trailing slashes.
+	 * @param int    $term_id Term to ignore.
+	 *
+	 * @return bool
+	 */
+	private static function is_taken_by_other( $path, $term_id ) {
+		$path = rawurldecode( $path );
+		foreach ( self::find_by_request( $path ) as $match ) {
+			if ( trim( $match['permalink'], '/' ) === $path && (int) $match['term_id'] !== (int) $term_id ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

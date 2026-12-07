@@ -234,7 +234,8 @@
 			}
 		}
 
-		if (wp.data) {
+		// Term screens have no edit box.
+		if (permalinkEdit && window.wp && window.wp.data) {
 			permalinkAdd = document.getElementById('custom-permalinks-add');
 			sidebar = document.querySelectorAll(
 				'.edit-post-sidebar .components-panel__header'

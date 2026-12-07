@@ -154,4 +154,54 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 		$this->assertTrue( is_category() );
 		$this->assertSame( $category_id, get_queried_object_id() );
 	}
+
+	/**
+	 * A new term whose default link is another term's custom permalink gets a free slug.
+	 */
+	public function test_new_term_default_link_clash_changes_slug() {
+		$this->set_term_permalink( $this->category, 'category/new-1/' );
+
+		$term_id = self::factory()->category->create( array( 'name' => 'New 1' ) );
+
+		$this->assertSame( 'new-1-2', get_term( $term_id )->slug );
+		$this->assertSame( home_url( '/category/new-1-2/' ), get_term_link( $term_id ) );
+
+		$this->go_to( home_url( '/category/new-1-2/' ) );
+
+		$this->assertTrue( is_category() );
+		$this->assertSame( $term_id, get_queried_object_id() );
+	}
+
+	/**
+	 * Renaming a term's slug onto another term's custom permalink gets a free slug.
+	 */
+	public function test_edited_term_default_link_clash_changes_slug() {
+		$this->set_term_permalink( $this->category, 'category/taken/' );
+		$term_id = self::factory()->category->create( array( 'slug' => 'free' ) );
+
+		wp_update_term( $term_id, 'category', array( 'slug' => 'taken' ) );
+
+		$this->assertSame( 'taken-2', get_term( $term_id )->slug );
+	}
+
+	/**
+	 * A term without a clash keeps its slug.
+	 */
+	public function test_new_term_without_clash_keeps_slug() {
+		$term_id = self::factory()->category->create( array( 'slug' => 'unique' ) );
+
+		$this->assertSame( 'unique', get_term( $term_id )->slug );
+	}
+
+	/**
+	 * A custom permalink can't take another term's default link.
+	 */
+	public function test_save_rejects_other_terms_default_link() {
+		$tag    = self::factory()->tag->create_and_get( array( 'slug' => 'owned' ) );
+		$result = Custom_Permalinks_Terms::save( $this->category->term_id, 'tag/owned/', 'category', 'news' );
+
+		$this->assertWPError( $result );
+		$this->assertSame( $tag->term_id, $result->get_error_data()['term_id'] );
+		$this->assertSame( 'custom-news/', Custom_Permalinks_Terms::get_permalink( $this->category->term_id ) );
+	}
 }
