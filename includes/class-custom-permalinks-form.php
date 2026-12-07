@@ -87,6 +87,7 @@ class Custom_Permalinks_Form {
 		add_action( 'updated_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'deleted_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'trashed_post', array( $this, 'post_status_changed' ) );
+		add_action( 'untrashed_post', array( $this, 'restore_permalink' ), 5 );
 		add_action( 'untrashed_post', array( $this, 'post_status_changed' ) );
 		add_action( 'add_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 		add_action( 'update_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
@@ -123,6 +124,33 @@ class Custom_Permalinks_Form {
 	public function post_status_changed( $post_id ) {
 		if ( '' !== get_post_meta( $post_id, 'custom_permalink', true ) ) {
 			$this->clear_list_cache();
+		}
+	}
+
+	/**
+	 * Add a number to a restored post's custom permalink if another post or term took it.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	public function restore_permalink( $post_id ) {
+		$permalink = get_post_meta( $post_id, 'custom_permalink', true );
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return;
+		}
+
+		$language_code = get_post_meta( $post_id, 'custom_permalink_language', true );
+		if ( '' === $language_code ) {
+			$language_code = null;
+		}
+
+		$free = $this->check_permalink_exists( $post_id, $permalink, $language_code );
+		if ( $free !== $permalink ) {
+			update_post_meta( $post_id, 'custom_permalink', $free );
 		}
 	}
 
@@ -506,7 +534,7 @@ class Custom_Permalinks_Form {
 						INNER JOIN $wpdb->posts AS p ON (p.`ID` = pm.`post_id`)
 						WHERE pm.`post_id` != %d
 							AND pm.`meta_key` = 'custom_permalink'
-							AND p.`post_status` != 'inherit'
+							AND p.`post_status` NOT IN ('inherit', 'trash')
 							AND (pm.`meta_value` = %s OR pm.`meta_value` = %s)",
 						$post_id,
 						$permalink,
@@ -532,7 +560,7 @@ class Custom_Permalinks_Form {
 						INNER JOIN $wpdb->posts AS p ON (p.`ID` = pm.`post_id`)
 						WHERE pm.`post_id` != %d
 							AND pm.`meta_key` = 'custom_permalink'
-							AND p.`post_status` != 'inherit'
+							AND p.`post_status` NOT IN ('inherit', 'trash')
 							AND (pm.`meta_value` = %s OR pm.`meta_value` = %s)",
 						$post_id,
 						$permalink,

@@ -335,6 +335,47 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A trashed post's custom permalink can be reused.
+	 */
+	public function test_trashed_post_permalink_can_be_reused() {
+		$trashed_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $trashed_id, 'reused/path/' );
+		wp_trash_post( $trashed_id );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'reused/path/', $this->save_requested_permalink( $post_id, 'reused/path/' ) );
+	}
+
+	/**
+	 * Restoring a post whose custom permalink was reused adds a number to it.
+	 */
+	public function test_restored_post_gets_free_permalink() {
+		$trashed_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $trashed_id, 'reused/path/' );
+		wp_trash_post( $trashed_id );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->save_requested_permalink( $post_id, 'reused/path/' );
+
+		wp_untrash_post( $trashed_id );
+
+		$this->assertSame( 'reused/path-2/', get_post_meta( $trashed_id, 'custom_permalink', true ) );
+		$this->assertSame( 'reused/path/', get_post_meta( $post_id, 'custom_permalink', true ) );
+	}
+
+	/**
+	 * Restoring a post whose custom permalink is still free keeps it.
+	 */
+	public function test_restored_post_keeps_free_permalink() {
+		$post_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $post_id, 'kept/path/' );
+		wp_trash_post( $post_id );
+
+		wp_untrash_post( $post_id );
+
+		$this->assertSame( 'kept/path/', get_post_meta( $post_id, 'custom_permalink', true ) );
+	}
+
+	/**
 	 * A category's custom permalink adds a number to the post permalink.
 	 */
 	public function test_term_custom_permalink_suffixes_permalink() {
