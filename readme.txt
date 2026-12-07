@@ -189,6 +189,12 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
   * Fixed posts loading at an old URL, or the wrong post loading, for up to a day after a custom permalink was changed, imported, or the post was trashed or restored, on sites with a persistent object cache (Redis, Memcached).
   * Fixed permalinks that differ only by `/` or `-` (e.g. `alpha/beta` and `alpha-beta`) sharing a cache entry, so one could load the other's post.
   * Fixed the privacy policy text, which said the plugin collects site details such as the URL and WordPress version. It collects and sends nothing.
+  * Fixed a new or renamed category or tag being unreachable when its default URL was already another term's custom permalink (e.g. a `New 1` category at `category/new-1/` after `New` was given that permalink). Its slug now gets a number added when it is created or its slug or parent changes, as WordPress does for duplicate slugs, also when a post's custom permalink uses that URL.
+  * Saving a category or tag permalink that a post or page already uses, as its custom permalink or its default URL, or that another term uses as its default URL, now shows an error and keeps the previous permalink. Permalinks that differ only by a trailing slash count as the same.
+  * Fixed a new post or page being unreachable when its default URL was already another post's or term's custom permalink (e.g. a `Plans and Pricing` page at `plans-and-pricing/` when the `Pricing` page uses that permalink). Its slug now gets a number added when it is published or its slug or parent changes. Other edits never change a slug, so existing URLs, including child pages and posts under a category, stay as they are. Posts that have a custom permalink, or get one from a post type structure, keep their slug.
+  * Saving a post's custom permalink that a category or tag already uses, as its custom permalink or its default URL, now adds a number to it, as it already did for other posts.
+  * A trashed post's custom permalink no longer blocks another post from using it. If the trashed post is restored and its permalink was taken, a number is added to it.
+  * Fixed a JavaScript error on the category and tag screens.
 
 = 3.3.3 - Oct 13, 2026 =
 

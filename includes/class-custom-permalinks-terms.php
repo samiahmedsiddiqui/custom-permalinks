@@ -70,6 +70,13 @@ final class Custom_Permalinks_Terms {
 	const TIME_LIMIT = 20;
 
 	/**
+	 * Slug and parent of terms being edited, keyed by term ID.
+	 *
+	 * @var array[]
+	 */
+	private static $locations = array();
+
+	/**
 	 * Initialize WordPress hooks.
 	 *
 	 * @since 3.4.0
@@ -83,6 +90,9 @@ final class Custom_Permalinks_Terms {
 		add_action( 'admin_notices', array( __CLASS__, 'admin_notices' ) );
 		add_action( 'admin_post_custom_permalinks_migrate_terms', array( __CLASS__, 'admin_run_migration' ) );
 		add_action( 'admin_post_custom_permalinks_dismiss_term_report', array( __CLASS__, 'admin_dismiss_report' ) );
+		add_action( 'created_term', array( __CLASS__, 'free_default_link' ), 5, 3 );
+		add_action( 'edit_terms', array( __CLASS__, 'remember_location' ), 10, 2 );
+		add_action( 'edited_term', array( __CLASS__, 'free_moved_default_link' ), 5, 3 );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
 			WP_CLI::add_command( 'custom-permalinks migrate-terms', array( __CLASS__, 'cli_migrate' ) );
@@ -320,7 +330,26 @@ final class Custom_Permalinks_Terms {
 	 */
 	public static function save( $term_id, $permalink, $kind, $slug ) {
 		$term_id = (int) $term_id;
-		$owner   = self::find_owner( $permalink );
+		$path    = trim( $permalink, '/' );
+		$owner   = self::find_custom_owner( $path );
+		if ( ! $owner || $owner === $term_id ) {
+			$owner = self::find_default_link_owner( $path );
+		}
+
+		$post_id = $owner ? 0 : self::find_post_owner( $path, true );
+		if ( $post_id ) {
+			return new WP_Error(
+				'custom_permalinks_duplicate',
+				sprintf(
+					/* translators: 1: Permalink, 2: Post title. */
+					__( 'The permalink "%1$s" is already used by "%2$s". The previous permalink was kept.', 'custom-permalinks' ),
+					urldecode( $permalink ),
+					get_the_title( $post_id )
+				),
+				array( 'post_id' => $post_id )
+			);
+		}
+
 		if ( $owner && $owner !== $term_id ) {
 			return new WP_Error(
 				'custom_permalinks_duplicate',
@@ -370,6 +399,290 @@ final class Custom_Permalinks_Terms {
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Get a term's default link path, without custom permalinks.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param int $term_id Term ID.
+	 *
+	 * @return string Path without leading or trailing slashes.
+	 */
+	private static function default_path( $term_id ) {
+		$frontend = new Custom_Permalinks_Frontend();
+
+		return trim( $frontend->original_term_link( $term_id ), '/' );
+	}
+
+	/**
+	 * Get the category or tag whose default link is a permalink.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $permalink Permalink.
+	 *
+	 * @return int Term ID, or 0 if no term without a custom permalink has it.
+	 */
+	private static function find_default_link_owner( $permalink ) {
+		$path = trim( $permalink, '/' );
+		if ( '' === $path ) {
+			return 0;
+		}
+
+		$slug = basename( $path );
+		foreach ( array( 'category', 'post_tag' ) as $taxonomy ) {
+			$term = get_term_by( 'slug', $slug, $taxonomy );
+			if ( $term instanceof WP_Term
+				&& ! self::get_permalink( $term->term_id )
+				&& self::default_path( $term->term_id ) === $path
+			) {
+				return (int) $term->term_id;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Remember a term's slug and parent before it is edited.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function remember_location( $term_id, $taxonomy ) {
+		$term = get_term( $term_id, $taxonomy );
+		if ( $term instanceof WP_Term ) {
+			self::$locations[ $term->term_id ] = array( $term->slug, (int) $term->parent );
+		}
+	}
+
+	/**
+	 * Free an edited term's default link, only if its slug or parent changed.
+	 *
+	 * Otherwise its URL, and those of posts under it, stay as they are.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function free_moved_default_link( $term_id, $tt_id, $taxonomy ) {
+		$before = isset( self::$locations[ $term_id ] ) ? self::$locations[ $term_id ] : null;
+		unset( self::$locations[ $term_id ] );
+
+		$term = get_term( $term_id, $taxonomy );
+		if ( null === $before || ! $term instanceof WP_Term || array( $term->slug, (int) $term->parent ) === $before ) {
+			return;
+		}
+
+		self::free_default_link( $term_id, $tt_id, $taxonomy );
+	}
+
+	/**
+	 * Change a term's slug if another term's custom permalink uses its default link.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 *
+	 * @return void
+	 */
+	public static function free_default_link( $term_id, $tt_id, $taxonomy ) {
+		global $wpdb;
+
+		if ( 'category' !== $taxonomy && 'post_tag' !== $taxonomy ) {
+			return;
+		}
+
+		$term = get_term( $term_id, $taxonomy );
+		$path = self::default_path( $term_id );
+		if ( ! $term instanceof WP_Term || '' === $term->slug
+			|| substr( $path, -strlen( $term->slug ) ) !== $term->slug
+			|| ! self::is_custom_permalink_taken( $path, $term->term_id )
+		) {
+			return;
+		}
+
+		$slug = self::free_slug(
+			$term->slug,
+			$path,
+			function ( $candidate ) use ( $taxonomy ) {
+				return (bool) get_term_by( 'slug', $candidate, $taxonomy );
+			},
+			$term->term_id
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->update( $wpdb->terms, array( 'slug' => $slug ), array( 'term_id' => $term->term_id ) );
+		clean_term_cache( $term->term_id, $taxonomy );
+	}
+
+	/**
+	 * Get the first numbered slug whose default link no custom permalink uses.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string   $slug         Current slug, which ends the default link.
+	 * @param string   $path         Default link path without leading or trailing slashes.
+	 * @param callable $slug_is_used Whether WordPress already gives a slug to another item.
+	 * @param int      $term_id      Term to ignore.
+	 * @param int      $post_id      Post to ignore.
+	 *
+	 * @return string Free slug.
+	 */
+	public static function free_slug( $slug, $path, $slug_is_used, $term_id = 0, $post_id = 0 ) {
+		$prefix = substr( $path, 0, -strlen( $slug ) );
+		$number = 2;
+		do {
+			$candidate = $slug . '-' . $number;
+			++$number;
+		} while ( $slug_is_used( $candidate )
+			|| self::is_custom_permalink_taken( $prefix . $candidate, $term_id, $post_id )
+		);
+
+		return $candidate;
+	}
+
+	/**
+	 * Check whether a post's or term's custom permalink is exactly a path.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string $path    Path without leading or trailing slashes.
+	 * @param int    $term_id Term to ignore.
+	 * @param int    $post_id Post to ignore.
+	 *
+	 * @return bool
+	 */
+	public static function is_custom_permalink_taken( $path, $term_id = 0, $post_id = 0 ) {
+		if ( self::find_post_owner( $path, false, $post_id ) ) {
+			return true;
+		}
+
+		$owner = self::find_custom_owner( $path );
+
+		return $owner && $owner !== (int) $term_id;
+	}
+
+	/**
+	 * Check whether a category or tag uses a path as its custom permalink or default link.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param string $path Path, with or without slashes.
+	 *
+	 * @return bool
+	 */
+	public static function is_path_used_by_term( $path ) {
+		$path = trim( $path, '/' );
+		if ( '' === $path ) {
+			return false;
+		}
+
+		return self::find_custom_owner( $path ) || self::find_default_link_owner( $path );
+	}
+
+	/**
+	 * Get the term whose custom permalink is exactly a path.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $path Path without leading or trailing slashes.
+	 *
+	 * @return int Term ID, or 0 if no term uses it.
+	 */
+	private static function find_custom_owner( $path ) {
+		$path = rawurldecode( $path );
+		foreach ( self::find_by_request( $path ) as $match ) {
+			if ( trim( $match['permalink'], '/' ) === $path ) {
+				return (int) $match['term_id'];
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Get the post that uses a path as its custom permalink or, optionally, its default link.
+	 *
+	 * @since 3.4.0
+	 * @access private
+	 *
+	 * @param string $path         Path without leading or trailing slashes.
+	 * @param bool   $default_link Also match posts' default links.
+	 * @param int    $exclude      Post to ignore.
+	 *
+	 * @return int Post ID, or 0 if no post uses it.
+	 */
+	private static function find_post_owner( $path, $default_link, $exclude = 0 ) {
+		global $wpdb;
+
+		if ( '' === $path ) {
+			return 0;
+		}
+
+		// Permalinks saved under an English locale are stored percent-encoded.
+		$encoded = utf8_uri_encode( rawurldecode( $path ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$post_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT pm.post_id FROM $wpdb->postmeta AS pm
+				INNER JOIN $wpdb->posts AS p ON p.ID = pm.post_id
+				WHERE pm.meta_key = 'custom_permalink'
+					AND pm.post_id != %d
+					AND p.post_status NOT IN ('inherit', 'trash', 'auto-draft')
+					AND pm.meta_value IN ( %s, %s, %s, %s )
+				LIMIT 1",
+				(int) $exclude,
+				$path,
+				$path . '/',
+				$encoded,
+				$encoded . '/'
+			)
+		);
+		if ( $post_id ) {
+			return $post_id;
+		}
+
+		if ( ! $default_link ) {
+			return 0;
+		}
+
+		// Only native links, so custom permalinks don't loop back here.
+		Custom_Permalinks_Frontend::$skip_url_to_postid = true;
+		try {
+			$post_id = url_to_postid( home_url( '/' . $path . '/' ) );
+		} finally {
+			Custom_Permalinks_Frontend::$skip_url_to_postid = false;
+		}
+
+		// Attachments don't conflict: the custom permalink is served first.
+		if ( $post_id && 'attachment' !== get_post_type( $post_id ) ) {
+			return $post_id;
+		}
+
+		return 0;
 	}
 
 	/**

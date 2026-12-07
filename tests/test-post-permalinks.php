@@ -333,4 +333,213 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 
 		$this->assertSame( 'taken-slug-2/', $this->save_requested_permalink( $post_id, 'taken-slug/' ) );
 	}
+
+	/**
+	 * A trashed post's custom permalink can be reused.
+	 */
+	public function test_trashed_post_permalink_can_be_reused() {
+		$trashed_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $trashed_id, 'reused/path/' );
+		wp_trash_post( $trashed_id );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'reused/path/', $this->save_requested_permalink( $post_id, 'reused/path/' ) );
+	}
+
+	/**
+	 * Restoring a post whose custom permalink was reused adds a number to it.
+	 */
+	public function test_restored_post_gets_free_permalink() {
+		$trashed_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $trashed_id, 'reused/path/' );
+		wp_trash_post( $trashed_id );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->save_requested_permalink( $post_id, 'reused/path/' );
+
+		wp_untrash_post( $trashed_id );
+
+		$this->assertSame( 'reused/path-2/', get_post_meta( $trashed_id, 'custom_permalink', true ) );
+		$this->assertSame( 'reused/path/', get_post_meta( $post_id, 'custom_permalink', true ) );
+	}
+
+	/**
+	 * Restoring a post whose custom permalink is still free keeps it.
+	 */
+	public function test_restored_post_keeps_free_permalink() {
+		$post_id = self::factory()->post->create( array( 'post_name' => 'trash-post' ) );
+		$this->set_post_permalink( $post_id, 'kept/path/' );
+		wp_trash_post( $post_id );
+
+		wp_untrash_post( $post_id );
+
+		$this->assertSame( 'kept/path/', get_post_meta( $post_id, 'custom_permalink', true ) );
+	}
+
+	/**
+	 * A category's custom permalink adds a number to the post permalink.
+	 */
+	public function test_term_custom_permalink_suffixes_permalink() {
+		$category = self::factory()->category->create_and_get();
+		$this->set_term_permalink( $category, 'latest-news/' );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'latest-news-2/', $this->save_requested_permalink( $post_id, 'latest-news/' ) );
+		$this->assertSame( 'latest-news-2', $this->save_requested_permalink( $post_id, 'latest-news' ) );
+	}
+
+	/**
+	 * A category's default link adds a number to the post permalink.
+	 */
+	public function test_term_default_link_suffixes_permalink() {
+		self::factory()->category->create( array( 'slug' => 'plain' ) );
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+
+		$this->assertSame( 'category/plain-2/', $this->save_requested_permalink( $post_id, 'category/plain/' ) );
+	}
+
+	/**
+	 * A new page whose default link is another post's custom permalink gets a free slug.
+	 */
+	public function test_new_page_default_link_clash_changes_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'plans-and-pricing/' );
+
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Plans and Pricing',
+			)
+		);
+
+		$this->assertSame( 'plans-and-pricing-2', get_post( $page_id )->post_name );
+
+		$this->go_to( home_url( '/plans-and-pricing-2/' ) );
+
+		$this->assertTrue( is_page() );
+		$this->assertSame( $page_id, get_queried_object_id() );
+	}
+
+	/**
+	 * A new post whose default link is a term's custom permalink gets a free slug.
+	 */
+	public function test_new_post_default_link_term_clash_changes_slug() {
+		$category = self::factory()->category->create_and_get();
+		$this->set_term_permalink( $category, 'latest-news/' );
+
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Latest News' ) );
+
+		$this->assertSame( 'latest-news-2', get_post( $post_id )->post_name );
+	}
+
+	/**
+	 * Editing a published page without changing its slug or parent never renames it, so its child pages stay.
+	 */
+	public function test_edited_page_without_move_keeps_slug() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'parent-page',
+			)
+		);
+		// An older clash, saved before this check existed.
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'parent-page/' );
+
+		wp_update_post(
+			array(
+				'ID'           => $page_id,
+				'post_content' => 'Edited',
+			)
+		);
+
+		$this->assertSame( 'parent-page', get_post( $page_id )->post_name );
+	}
+
+	/**
+	 * Changing a published page's slug onto a custom permalink gets a free slug.
+	 */
+	public function test_page_slug_change_onto_custom_permalink_changes_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'taken-page/' );
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'free-page',
+			)
+		);
+
+		wp_update_post(
+			array(
+				'ID'        => $page_id,
+				'post_name' => 'taken-page',
+			)
+		);
+
+		$this->assertSame( 'taken-page-2', get_post( $page_id )->post_name );
+	}
+
+	/**
+	 * Publishing a draft whose default link is taken gets a free slug.
+	 */
+	public function test_publishing_draft_onto_custom_permalink_changes_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'draft-taken/' );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_name'   => 'draft-taken',
+				'post_status' => 'draft',
+			)
+		);
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 'draft-taken-2', get_post( $post_id )->post_name );
+	}
+
+	/**
+	 * A post with its own custom permalink keeps its slug.
+	 */
+	public function test_post_with_custom_permalink_keeps_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'kept-slug/' );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_name'   => 'draft-slug',
+				'post_status' => 'draft',
+			)
+		);
+		$this->set_post_permalink( $post_id, 'own/path/' );
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_name'   => 'kept-slug',
+				'post_status' => 'publish',
+			)
+		);
+
+		$this->assertSame( 'kept-slug', get_post( $post_id )->post_name );
+	}
+
+	/**
+	 * A draft keeps its slug until it is published.
+	 */
+	public function test_draft_keeps_slug() {
+		$owner_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $owner_id, 'draft-clash/' );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_name'   => 'draft-clash',
+				'post_status' => 'draft',
+			)
+		);
+
+		$this->assertSame( 'draft-clash', get_post( $post_id )->post_name );
+	}
 }

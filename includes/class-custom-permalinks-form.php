@@ -37,6 +37,13 @@ class Custom_Permalinks_Form {
 	private $permalink_metabox = 0;
 
 	/**
+	 * Slug, parent and status of posts being updated, keyed by post ID.
+	 *
+	 * @var array[]
+	 */
+	private $post_locations = array();
+
+	/**
 	 * Initialize WordPress Hooks.
 	 *
 	 * @since 1.2.0
@@ -47,6 +54,8 @@ class Custom_Permalinks_Form {
 	public function init() {
 		add_action( 'add_meta_boxes', array( $this, 'permalink_edit_box' ), 10, 2 );
 		add_action( 'save_post', array( $this, 'save_post' ), 10, 3 );
+		add_action( 'pre_post_update', array( $this, 'remember_post_location' ), 10, 1 );
+		add_action( 'wp_insert_post', array( $this, 'free_post_default_link' ), 20, 3 );
 		add_action( 'pmxi_saved_post', array( $this, 'pmxi_post_permalink' ), 10, 3 );
 		add_action(
 			'custom_permalinks_generate_post_permalink',
@@ -86,6 +95,7 @@ class Custom_Permalinks_Form {
 		add_action( 'updated_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'deleted_term_meta', array( $this, 'post_meta_changed' ), 10, 3 );
 		add_action( 'trashed_post', array( $this, 'post_status_changed' ) );
+		add_action( 'untrashed_post', array( $this, 'restore_permalink' ), 5 );
 		add_action( 'untrashed_post', array( $this, 'post_status_changed' ) );
 		add_action( 'add_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
 		add_action( 'update_option_custom_permalink_table', array( $this, 'clear_list_cache' ) );
@@ -122,6 +132,33 @@ class Custom_Permalinks_Form {
 	public function post_status_changed( $post_id ) {
 		if ( '' !== get_post_meta( $post_id, 'custom_permalink', true ) ) {
 			$this->clear_list_cache();
+		}
+	}
+
+	/**
+	 * Add a number to a restored post's custom permalink if another post or term took it.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	public function restore_permalink( $post_id ) {
+		$permalink = get_post_meta( $post_id, 'custom_permalink', true );
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return;
+		}
+
+		$language_code = get_post_meta( $post_id, 'custom_permalink_language', true );
+		if ( '' === $language_code ) {
+			$language_code = null;
+		}
+
+		$free = $this->check_permalink_exists( $post_id, $permalink, $language_code );
+		if ( $free !== $permalink ) {
+			update_post_meta( $post_id, 'custom_permalink', $free );
 		}
 	}
 
@@ -505,7 +542,7 @@ class Custom_Permalinks_Form {
 						INNER JOIN $wpdb->posts AS p ON (p.`ID` = pm.`post_id`)
 						WHERE pm.`post_id` != %d
 							AND pm.`meta_key` = 'custom_permalink'
-							AND p.`post_status` != 'inherit'
+							AND p.`post_status` NOT IN ('inherit', 'trash')
 							AND (pm.`meta_value` = %s OR pm.`meta_value` = %s)",
 						$post_id,
 						$permalink,
@@ -531,7 +568,7 @@ class Custom_Permalinks_Form {
 						INNER JOIN $wpdb->posts AS p ON (p.`ID` = pm.`post_id`)
 						WHERE pm.`post_id` != %d
 							AND pm.`meta_key` = 'custom_permalink'
-							AND p.`post_status` != 'inherit'
+							AND p.`post_status` NOT IN ('inherit', 'trash')
 							AND (pm.`meta_value` = %s OR pm.`meta_value` = %s)",
 						$post_id,
 						$permalink,
@@ -552,9 +589,10 @@ class Custom_Permalinks_Form {
 				}
 
 				// Attachments don't conflict: the custom permalink is served first.
-				if ( 0 === $existing_post_id
-					|| $post_id === $existing_post_id
-					|| 'attachment' === get_post_type( $existing_post_id )
+				if ( ( 0 === $existing_post_id
+						|| $post_id === $existing_post_id
+						|| 'attachment' === get_post_type( $existing_post_id ) )
+					&& ! Custom_Permalinks_Terms::is_path_used_by_term( $permalink )
 				) {
 					break;
 				}
@@ -1166,6 +1204,96 @@ class Custom_Permalinks_Form {
 			</table>
 			<?php
 		endif;
+	}
+
+	/**
+	 * Remember a post's slug, parent and status before it is updated.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	public function remember_post_location( $post_id ) {
+		$post = get_post( $post_id );
+		if ( $post instanceof WP_Post ) {
+			$this->post_locations[ $post->ID ] = array( $post->post_name, (int) $post->post_parent, $post->post_status );
+		}
+	}
+
+	/**
+	 * Change a post's slug if a custom permalink already uses its default link.
+	 *
+	 * Runs only when the post is new, first published, or its slug or parent
+	 * changed, so editing a post never moves it or its child pages.
+	 *
+	 * @since 3.4.0
+	 * @access public
+	 *
+	 * @param int     $post_id Post ID.
+	 * @param WP_Post $post    Post object.
+	 * @param bool    $update  Whether an existing post was updated.
+	 *
+	 * @return void
+	 */
+	public function free_post_default_link( $post_id, $post, $update = false ) {
+		global $wpdb;
+
+		$before = isset( $this->post_locations[ $post_id ] ) ? $this->post_locations[ $post_id ] : null;
+		unset( $this->post_locations[ $post_id ] );
+
+		$public = array( 'publish', 'future', 'private' );
+		if ( $update && $post instanceof WP_Post ) {
+			if ( null === $before ) {
+				return;
+			}
+
+			list( $old_name, $old_parent, $old_status ) = $before;
+			if ( $old_name === $post->post_name
+				&& (int) $post->post_parent === $old_parent
+				&& in_array( $old_status, $public, true )
+			) {
+				return;
+			}
+		}
+
+		if ( ! $post instanceof WP_Post
+			|| '' === $post->post_name
+			|| 'attachment' === $post->post_type
+			|| wp_is_post_revision( $post )
+			|| ! in_array( $post->post_status, $public, true )
+			|| get_post_meta( $post_id, 'custom_permalink', true )
+			// A structure will give it a custom permalink.
+			|| get_post_meta( $post_id, 'custom_permalink_regenerate_status', true )
+		) {
+			return;
+		}
+
+		$cp_frontend = new Custom_Permalinks_Frontend();
+		$path        = trim( $cp_frontend->original_post_link( $post_id ), '/' );
+		$slug        = $post->post_name;
+		if ( '' === $path || false !== strpos( $path, '?' )
+			|| substr( $path, -strlen( $slug ) ) !== $slug
+			|| ! Custom_Permalinks_Terms::is_custom_permalink_taken( $path, 0, $post_id )
+		) {
+			return;
+		}
+
+		$candidate = Custom_Permalinks_Terms::free_slug(
+			$slug,
+			$path,
+			function ( $candidate ) use ( $post ) {
+				return wp_unique_post_slug( $candidate, $post->ID, $post->post_status, $post->post_type, $post->post_parent ) !== $candidate;
+			},
+			0,
+			$post_id
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->update( $wpdb->posts, array( 'post_name' => $candidate ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
 	}
 
 	/**
