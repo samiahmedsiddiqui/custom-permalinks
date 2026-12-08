@@ -1530,8 +1530,8 @@ class Custom_Permalinks_Form {
 						},
 					),
 				),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $request ) {
+					return current_user_can( 'edit_post', (int) $request['id'] );
 				},
 			)
 		);
