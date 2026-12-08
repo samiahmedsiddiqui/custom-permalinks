@@ -3,7 +3,7 @@
  * Plugin Name: Custom Permalinks
  * Plugin URI: https://www.custompermalinks.com/
  * Description: Set a custom URL for any post type, tag or category, and redirect the old one.
- * Version: 3.4.0
+ * Version: 3.4.1
  * Requires at least: 5.9
  * Requires PHP: 7.4
  * Author: Sami Ahmed Siddiqui

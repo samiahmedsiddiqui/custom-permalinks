@@ -4,7 +4,7 @@ Tags: permalink, custom url, slug, redirect, seo
 Requires at least: 5.9
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 3.4.0
+Stable tag: 3.4.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -170,6 +170,11 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 == Changelog ==
 
+= 3.4.1 - Dec 8, 2026 =
+
+* Security:
+  * The editor's permalink REST route now checks that the user can edit the requested post, so users can no longer read the permalinks of posts they cannot edit.
+
 = 3.4.0 - Dec 7, 2026 =
 
 * Enhancement:
@@ -255,6 +260,9 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * For the changelog of earlier versions, please refer to the separate changelog.txt file.
 
 == Upgrade Notice ==
+
+= 3.4.1 =
+Security update: users with the Contributor role or above could read the custom permalinks of posts they cannot edit, including private and unpublished ones. Update now.
 
 = 3.4.0 =
 Recommended update: adds Settings and Tools pages, moves category and tag permalinks to term meta in the background (downgrading still works), and stops posts, pages, categories and tags from sharing a URL. Also fixes stale permalinks with object caches and media files adding -2.

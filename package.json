@@ -1,7 +1,7 @@
 {
 	"name": "custom-permalinks",
 	"description": "Set a custom URL for any post type, tag or category, and redirect the old one.",
-	"version": "3.4.0",
+	"version": "3.4.1",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/samiahmedsiddiqui/custom-permalinks.git"
