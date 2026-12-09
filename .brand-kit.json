@@ -1,0 +1,13 @@
+{
+	"name": "Custom Permalinks",
+	"platform": "wordpress",
+	"description": "Set a custom URL for any post type, tag or category, and redirect the old one.",
+	"tagline": "Set the exact URL for any content on your site",
+	"accent": "#00B6D8",
+	"author": {
+		"name": "Sami Ahmed Siddiqui",
+		"url": "https://www.linkedin.com/in/sami-ahmed-siddiqui/"
+	},
+	"homepage": "https://wordpress.org/plugins/custom-permalinks/",
+	"topics": [ "permalink", "url", "redirect", "custom-post-type", "wordpress", "wordpress-plugin", "custom-permalinks", "custom-url", "seo", "slug" ]
+}

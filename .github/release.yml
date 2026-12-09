@@ -1,0 +1,19 @@
+# Groups GitHub's generated release notes by label (brand-kit).
+changelog:
+  categories:
+    - title: Breaking changes
+      labels: [ breaking-change ]
+    - title: Security
+      labels: [ security ]
+    - title: Features
+      labels: [ enhancement ]
+    - title: Fixes
+      labels: [ bug ]
+    - title: Documentation
+      labels: [ documentation ]
+    - title: Maintenance
+      labels: [ maintenance ]
+    - title: Dependencies
+      labels: [ dependencies ]
+    - title: Other changes
+      labels: [ '*' ]
