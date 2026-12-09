@@ -7,14 +7,19 @@ on:
   # A pull request that changes this file runs a dry run, so it's tested before it's merged.
   pull_request:
     paths: [ ".github/workflows/deploy.yml" ]
-  # Redeploys an existing release tag, e.g. after a failed run, or checks one with a dry run.
+  # Redeploys an existing release tag, e.g. after a failed run, checks one with a
+  # dry run, or updates only the readme and assets.
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to deploy (e.g. v1.2.3)'
-        required: true
+        description: 'Release tag to deploy (e.g. v1.2.3); not needed for readme and assets only'
+        required: false
       dry-run:
         description: 'Dry run: check and build everything, but publish nothing'
+        type: boolean
+        default: false
+      readme-assets-only:
+        description: 'Update only readme.txt and .wordpress-org assets, from the default branch'
         type: boolean
         default: false
 
@@ -33,6 +38,7 @@ jobs:
     with:
       tag: ${{ inputs.tag }}
       dry-run: ${{ inputs.dry-run || false }}
+      readme-assets-only: ${{ inputs.readme-assets-only || false }}
     secrets:
       SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
       SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
