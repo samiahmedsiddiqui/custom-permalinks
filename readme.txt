@@ -3,7 +3,7 @@ Contributors: sasiddiqui
 Tags: permalink, custom url, slug, redirect, seo
 Requires at least: 5.9
 Requires PHP: 7.4
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 3.4.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
