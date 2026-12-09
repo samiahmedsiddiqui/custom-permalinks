@@ -466,7 +466,7 @@ composer install
 | `npm run env:start` | Starts WordPress in Docker with [`@wordpress/env`](https://www.npmjs.com/package/@wordpress/env). |
 | `npm run test:php` | Runs the PHPUnit integration tests in that environment. |
 | `npm run env:stop` | Stops the environment. |
-| `node ../wp-plugin-tools/bin/images.mjs .` | Renders the WordPress.org icons and banners, the README banner and the GitHub social preview from `design/symbol.svg` (see [wp-plugin-tools](https://github.com/samiahmedsiddiqui/wp-plugin-tools#images)). |
+| `node ../brand-kit/bin/images.mjs .` | Renders the WordPress.org icons and banners, the README banner and the GitHub social preview from `design/symbol.svg` and `.brand-kit.json` (see [brand-kit](https://github.com/trunkcode/brand-kit/blob/main/docs/images.md)). |
 
 Every pull request runs these checks, plus [Plugin Check](https://github.com/WordPress/plugin-check), and gets a button in its description to try the change in [WordPress Playground](https://playground.wordpress.net/), no local setup needed.
 

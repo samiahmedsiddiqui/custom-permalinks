@@ -60,9 +60,5 @@
 		],
 		"description": "Logs in as admin with `/%postname%/` permalinks, a sample post (`/custom/sample-post/`) and category (`/custom/sample-category/`), and opens Post Types Permalinks."
 	},
-	"contactUrl": "https://www.custompermalinks.com/contact-us/",
-	"images": {
-		"tagline": "Set the exact URL for any content on your site",
-		"description": "Set a custom URL for any post type, tag or category, and redirect the old one."
-	}
+	"contactUrl": "https://www.custompermalinks.com/contact-us/"
 }
