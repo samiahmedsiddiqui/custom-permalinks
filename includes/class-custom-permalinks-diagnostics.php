@@ -23,16 +23,17 @@ final class Custom_Permalinks_Diagnostics {
 	 * @var string[] Constant that each plugin defines.
 	 */
 	const RELATED_PLUGINS = array(
-		'WPML'            => 'ICL_SITEPRESS_VERSION',
-		'Polylang'        => 'POLYLANG_VERSION',
-		'WooCommerce'     => 'WC_VERSION',
-		'Yoast SEO'       => 'WPSEO_VERSION',
-		'Rank Math'       => 'RANK_MATH_VERSION',
-		'Redirection'     => 'REDIRECTION_VERSION',
-		'WP Rocket'       => 'WP_ROCKET_VERSION',
-		'LiteSpeed Cache' => 'LSCWP_V',
-		'W3 Total Cache'  => 'W3TC_VERSION',
-		'WP Super Cache'  => 'WPCACHEHOME',
+		'WPML'              => 'ICL_SITEPRESS_VERSION',
+		'Polylang'          => 'POLYLANG_VERSION',
+		'WooCommerce'       => 'WC_VERSION',
+		'Yoast SEO'         => 'WPSEO_VERSION',
+		'Rank Math'         => 'RANK_MATH_VERSION',
+		'Redirection'       => 'REDIRECTION_VERSION',
+		'Yoast SEO Premium' => 'WPSEO_PREMIUM_VERSION',
+		'WP Rocket'         => 'WP_ROCKET_VERSION',
+		'LiteSpeed Cache'   => 'LSCWP_V',
+		'W3 Total Cache'    => 'W3TC_VERSION',
+		'WP Super Cache'    => 'WPCACHEHOME',
 	);
 
 	/**
@@ -106,6 +107,14 @@ final class Custom_Permalinks_Diagnostics {
 				'label' => 'Match URLs after a permalink',
 				'value' => self::yes_no( $settings['prefix_match'] ),
 			),
+			'redirect_old'     => array(
+				'label' => 'Redirect old permalinks',
+				'value' => self::yes_no( Custom_Permalinks_Redirects::is_enabled() ),
+			),
+			'old_permalinks'   => array(
+				'label' => 'Old permalinks kept',
+				'value' => (string) ( Custom_Permalinks_Redirects::count( 'post' ) + Custom_Permalinks_Redirects::count( 'term' ) ),
+			),
 			'disabled_types'   => array(
 				'label' => 'Turned-off post types',
 				'value' => is_array( $disabled ) && $disabled ? implode( ', ', $disabled ) : 'None',
@@ -144,6 +153,24 @@ final class Custom_Permalinks_Diagnostics {
 			'label'  => 'Custom Permalinks',
 			'fields' => $fields,
 		);
+	}
+
+	/**
+	 * Active plugins that can also redirect changed URLs.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @return string[] Plugin names.
+	 */
+	public static function redirect_plugins() {
+		$names = array();
+		foreach ( array( 'Redirection', 'Rank Math', 'Yoast SEO Premium' ) as $name ) {
+			if ( defined( self::RELATED_PLUGINS[ $name ] ) ) {
+				$names[] = $name;
+			}
+		}
+
+		return $names;
 	}
 
 	/**

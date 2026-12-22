@@ -65,6 +65,7 @@ class Custom_Permalinks {
 	private function includes() {
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-settings.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-terms.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-redirects.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-diagnostics.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-site-health.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'includes/class-custom-permalinks-form.php';
@@ -78,8 +79,10 @@ class Custom_Permalinks {
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-post-types-table.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-taxonomies.php';
 		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-taxonomies-table.php';
+		include_once CUSTOM_PERMALINKS_PATH . 'admin/class-custom-permalinks-redirects-table.php';
 
 		Custom_Permalinks_Terms::init();
+		Custom_Permalinks_Redirects::init();
 		Custom_Permalinks_Site_Health::init();
 		Custom_Permalinks_Tools_Page::init();
 

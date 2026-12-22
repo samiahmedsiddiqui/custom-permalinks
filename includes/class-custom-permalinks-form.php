@@ -114,7 +114,7 @@ class Custom_Permalinks_Form {
 	 * @return void
 	 */
 	public function post_meta_changed( $meta_id, $object_id, $meta_key ) {
-		if ( 'custom_permalink' === $meta_key ) {
+		if ( 'custom_permalink' === $meta_key || Custom_Permalinks_Redirects::META_KEY === $meta_key ) {
 			$this->clear_list_cache();
 		}
 	}
@@ -297,7 +297,7 @@ class Custom_Permalinks_Form {
 	 * @return bool `true` for the custom_permalink key.
 	 */
 	public function protect_meta( $is_protected, $meta_key ) {
-		if ( 'custom_permalink' === $meta_key ) {
+		if ( 'custom_permalink' === $meta_key || Custom_Permalinks_Redirects::META_KEY === $meta_key ) {
 			$is_protected = true;
 		}
 
@@ -894,7 +894,8 @@ class Custom_Permalinks_Form {
 			'</span><br>';
 		}
 
-		return '<strong>' . __( 'Permalink:', 'custom-permalinks' ) . '</strong> ' . $content;
+		return '<strong>' . __( 'Permalink:', 'custom-permalinks' ) . '</strong> ' . $content
+			. Custom_Permalinks_Redirects::edit_screen_html( 'post', $post_id );
 	}
 
 	/**
@@ -978,6 +979,8 @@ class Custom_Permalinks_Form {
 
 			<?php
 		}
+
+		echo Custom_Permalinks_Redirects::edit_screen_html( 'post', $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
 	}
 
 	/**
@@ -1066,6 +1069,9 @@ class Custom_Permalinks_Form {
 			}
 
 			$this->get_permalink_form( $permalink, $original_permalink, $tag->term_id );
+			if ( $tag->term_id ) {
+				echo Custom_Permalinks_Redirects::edit_screen_html( 'term', $tag->term_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
+			}
 		} else {
 			$this->get_permalink_form( $permalink, $original_permalink, $tag );
 		}

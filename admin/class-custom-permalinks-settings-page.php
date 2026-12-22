@@ -215,6 +215,19 @@ final class Custom_Permalinks_Settings_Page {
 						<p class="description"><?php esc_html_e( 'Needed for endpoints such as /my-page/amp/ or WooCommerce account pages. Turn off only if it causes wrong matches on your site.', 'custom-permalinks' ); ?></p>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Redirects', 'custom-permalinks' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[redirect_old_permalinks]" value="1" <?php checked( $settings['redirect_old_permalinks'] ); ?> />
+							<?php esc_html_e( 'Redirect a post\'s or term\'s old custom permalink to its new one', 'custom-permalinks' ); ?>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'Applies to published posts and to terms. Turn off if another plugin already manages your redirects. Old permalinks saved so far are kept, so turning it back on redirects them again.', 'custom-permalinks' ); ?>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Custom_Permalinks_Redirects_Table::SLUG ) ); ?>"><?php esc_html_e( 'View redirects', 'custom-permalinks' ); ?></a>
+						</p>
+					</td>
+				</tr>
 			</table>
 
 			<?php submit_button(); ?>

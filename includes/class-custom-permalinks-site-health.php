@@ -61,6 +61,10 @@ final class Custom_Permalinks_Site_Health {
 			'label' => __( 'Custom Permalinks term migration', 'custom-permalinks' ),
 			'test'  => array( __CLASS__, 'test_migration' ),
 		);
+		$tests['direct']['custom_permalinks_redirects']  = array(
+			'label' => __( 'Custom Permalinks redirects', 'custom-permalinks' ),
+			'test'  => array( __CLASS__, 'test_redirects' ),
+		);
 
 		return $tests;
 	}
@@ -165,6 +169,48 @@ final class Custom_Permalinks_Site_Health {
 				'<a href="%s">%s</a>',
 				esc_url( admin_url( 'admin.php?page=cp-taxonomy-permalinks' ) ),
 				esc_html__( 'Open Taxonomies Permalinks', 'custom-permalinks' )
+			)
+		);
+	}
+
+	/**
+	 * Old permalink redirects and another redirect plugin can both handle a changed URL.
+	 *
+	 * @return array Test result.
+	 */
+	public static function test_redirects() {
+		if ( ! Custom_Permalinks_Redirects::is_enabled() ) {
+			return self::result(
+				'custom_permalinks_redirects',
+				'good',
+				__( 'Custom Permalinks doesn\'t redirect old custom permalinks', 'custom-permalinks' ),
+				__( 'Redirect old permalinks is turned off in the Custom Permalinks settings, so another plugin can manage these redirects.', 'custom-permalinks' )
+			);
+		}
+
+		$plugins = Custom_Permalinks_Diagnostics::redirect_plugins();
+		if ( ! $plugins ) {
+			return self::result(
+				'custom_permalinks_redirects',
+				'good',
+				__( 'Old custom permalinks redirect to the current URL', 'custom-permalinks' ),
+				__( 'When a custom permalink changes, Custom Permalinks redirects the old URL, and no other active plugin also does.', 'custom-permalinks' )
+			);
+		}
+
+		return self::result(
+			'custom_permalinks_redirects',
+			'recommended',
+			__( 'Two plugins may redirect changed custom permalinks', 'custom-permalinks' ),
+			sprintf(
+				/* translators: %s: plugin names. */
+				__( '%s can also create redirects when a URL changes. Both working at once is harmless, but if you manage redirects there, turn off Redirect old permalinks in the Custom Permalinks settings.', 'custom-permalinks' ),
+				implode( ', ', $plugins )
+			),
+			sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( Custom_Permalinks_Settings_Page::url() ),
+				esc_html__( 'Open Custom Permalinks settings', 'custom-permalinks' )
 			)
 		);
 	}

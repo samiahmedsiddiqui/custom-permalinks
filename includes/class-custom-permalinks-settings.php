@@ -50,12 +50,13 @@ final class Custom_Permalinks_Settings {
 	 */
 	public static function defaults() {
 		return array(
-			'allow_accents'    => false,
-			'allow_caps'       => false,
-			'keep_hyphens'     => false,
-			'trailing_slash'   => self::SLASH_KEEP,
-			'keep_page_number' => false,
-			'prefix_match'     => true,
+			'allow_accents'           => false,
+			'allow_caps'              => false,
+			'keep_hyphens'            => false,
+			'trailing_slash'          => self::SLASH_KEEP,
+			'keep_page_number'        => false,
+			'prefix_match'            => true,
+			'redirect_old_permalinks' => true,
 		);
 	}
 
@@ -95,12 +96,13 @@ final class Custom_Permalinks_Settings {
 		$slash = isset( $input['trailing_slash'] ) ? sanitize_key( $input['trailing_slash'] ) : self::SLASH_KEEP;
 
 		return array(
-			'allow_accents'    => ! empty( $input['allow_accents'] ),
-			'allow_caps'       => ! empty( $input['allow_caps'] ),
-			'keep_hyphens'     => ! empty( $input['keep_hyphens'] ),
-			'trailing_slash'   => in_array( $slash, array( self::SLASH_ADD, self::SLASH_REMOVE ), true ) ? $slash : self::SLASH_KEEP,
-			'keep_page_number' => ! empty( $input['keep_page_number'] ),
-			'prefix_match'     => ! empty( $input['prefix_match'] ),
+			'allow_accents'           => ! empty( $input['allow_accents'] ),
+			'allow_caps'              => ! empty( $input['allow_caps'] ),
+			'keep_hyphens'            => ! empty( $input['keep_hyphens'] ),
+			'trailing_slash'          => in_array( $slash, array( self::SLASH_ADD, self::SLASH_REMOVE ), true ) ? $slash : self::SLASH_KEEP,
+			'keep_page_number'        => ! empty( $input['keep_page_number'] ),
+			'prefix_match'            => ! empty( $input['prefix_match'] ),
+			'redirect_old_permalinks' => ! empty( $input['redirect_old_permalinks'] ),
 		);
 	}
 

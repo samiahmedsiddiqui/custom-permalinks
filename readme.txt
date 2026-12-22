@@ -19,6 +19,7 @@ You want to take control of your WordPress site's URLs? The **Custom Permalinks*
 * **A custom URL for any content**: Set a unique permalink for any post, page, public custom post type (e.g. WooCommerce products), category, or tag. Custom taxonomy terms need [Custom Permalinks Premium](https://www.custompermalinks.com/#pricing-section).
 * **Permalink structures per post type**: Define a structure for each public post type from tags like `%year%`, `%category%`, or your custom taxonomies. New content gets its permalink automatically, and you can still edit any permalink by hand.
 * **Automatic redirects**: The original URL redirects to the custom permalink, so existing links, bookmarks, and search rankings keep working.
+* **Redirects for changed permalinks**: When you change a custom permalink, the old one redirects to the new URL. The Redirects screen lists every old permalink, and you can turn this off in Settings if another plugin manages your redirects.
 * **Multilingual**: Works with WPML and Polylang, with a separate custom permalink for each translation.
 * **URLs in any language**: Permalinks in non-Latin scripts, such as Arabic, Thai, or Cyrillic, work as you type them.
 * **All permalinks in one place**: The Post Types Permalinks and Taxonomies Permalinks screens list every custom permalink, with search and bulk delete.
@@ -30,6 +31,7 @@ You want to take control of your WordPress site's URLs? The **Custom Permalinks*
 Custom Permalinks adds a **Custom Permalinks** menu to your WordPress dashboard:
 
 * **Post Types Permalinks** and **Taxonomies Permalinks**: Every custom permalink on your site, with search and bulk delete.
+* **Redirects**: Old custom permalinks and where they redirect, with search and bulk delete.
 * **Post Types Settings**: A permalink structure for each public post type, built from the tags below. Leave a structure empty to keep WordPress's default for that post type.
 
 To set a permalink for an individual post, page, category, or tag, edit that item and look for the **Custom Permalink** field near the top (or in the sidebar) of the editor screen — enter the URL path you want and save.
