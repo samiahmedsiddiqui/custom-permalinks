@@ -364,7 +364,7 @@ final class Custom_Permalinks_Redirects {
 
 		list( $table, $column ) = self::table( $type );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table and column come from table().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table and column come from table().
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_id, meta_value FROM $table WHERE $column = %d AND meta_key = %s ORDER BY meta_id DESC", $object_id, self::META_KEY ) );
 
 		return is_array( $rows ) ? $rows : array();
@@ -403,14 +403,14 @@ final class Custom_Permalinks_Redirects {
 		foreach ( array( 'post', 'term' ) as $type ) {
 			list( $table, $column ) = self::table( $type );
 
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table and column come from table(); placeholders match $values.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Table and column come from table(); placeholders match $values.
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT meta_id, $column AS object_id, meta_value FROM $table WHERE meta_key = %s AND meta_value IN ($placeholders) ORDER BY meta_id DESC",
 					array_merge( array( self::META_KEY ), $values )
 				)
 			);
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 			foreach ( (array) $rows as $row ) {
 				$found[] = array(
@@ -467,7 +467,7 @@ final class Custom_Permalinks_Redirects {
 
 		list( $table, $column, $where, $args ) = self::list_query( $type, $search );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Built by list_query().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Built by list_query().
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table WHERE $where", $args ) );
 	}
 
@@ -490,7 +490,7 @@ final class Custom_Permalinks_Redirects {
 		$args[]                                = (int) $limit;
 		$args[]                                = (int) $offset;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Built by list_query(); $order is ASC or DESC.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Built by list_query(); $order is ASC or DESC.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_id, $column AS object_id, meta_value FROM $table WHERE $where ORDER BY meta_value $order, meta_id DESC LIMIT %d OFFSET %d", $args ) );
 
 		$items = array();
