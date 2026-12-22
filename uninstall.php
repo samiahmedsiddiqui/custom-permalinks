@@ -14,6 +14,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_post_meta_by_key( 'custom_permalink' );
 delete_metadata( 'term', 0, 'custom_permalink', '', true );
+delete_post_meta_by_key( 'custom_permalink_old' );
+delete_metadata( 'term', 0, 'custom_permalink_old', '', true );
 delete_option( 'custom_permalink_table' );
 delete_option( 'custom_permalinks_term_migration' );
 delete_transient( 'custom_permalinks_term_migration_lock' );

@@ -678,7 +678,7 @@ class Custom_Permalinks_Frontend {
 	 *     @type bool       $ignored      Whether `custom_permalinks_request_ignore` skipped it.
 	 *     @type array|null $match        Result of the permalink lookup, if one matched.
 	 *     @type string     $redirect     Full URL it redirects to, or empty.
-	 *     @type string     $reason       `trailing_slash`, `original` or empty.
+	 *     @type string     $reason       `trailing_slash`, `original`, `old_permalink` or empty.
 	 *     @type bool       $avoided      Whether `custom_permalinks_avoid_redirect` stopped a redirect.
 	 *     @type int        $native_id    Post ID WordPress itself finds for the URL, or 0.
 	 *     @type int[]      $duplicates   Other posts with the same custom permalink.
@@ -781,6 +781,20 @@ class Custom_Permalinks_Frontend {
 				if ( null !== $target ) {
 					$result['reason'] = 'original';
 				}
+			}
+		}
+
+		// Nothing claims the URL, so it may be an old permalink.
+		if ( null === $target && null === $match['original_url'] && ! $result['native_id'] ) {
+			$old_target = $this->old_permalink_target( $request );
+			if ( '' !== $old_target ) {
+				$avoid = apply_filters( 'custom_permalinks_avoid_redirect', $request );
+				if ( is_bool( $avoid ) && $avoid ) {
+					$result['avoided'] = true;
+				} else {
+					$result['redirect'] = $this->with_query( $old_target, '' === $query ? false : $query );
+				}
+				$result['reason'] = 'old_permalink';
 			}
 		}
 
@@ -1325,6 +1339,88 @@ class Custom_Permalinks_Frontend {
 	}
 
 	/**
+	 * Get the current URL of the post or term a request's old permalink belonged to.
+	 *
+	 * @since 3.5.0
+	 * @access private
+	 *
+	 * @param string $request Decoded request path, without the page number or query.
+	 *
+	 * @return string Full URL with the page number, or empty if the request isn't an old permalink.
+	 */
+	private function old_permalink_target( $request ) {
+		if ( ! Custom_Permalinks_Redirects::is_enabled() ) {
+			return '';
+		}
+
+		if ( defined( 'POLYLANG_VERSION' ) ) {
+			$cp_form = new Custom_Permalinks_Form();
+			$request = $cp_form->check_conflicts( $request );
+		}
+
+		$request  = preg_replace( '@/+@', '/', trim( $request, '/' ) );
+		$language = $this->current_language();
+		$fallback = '';
+		foreach ( Custom_Permalinks_Redirects::find( $request ) as $old ) {
+			$url = Custom_Permalinks_Redirects::target_url( $old['type'], $old['id'] );
+
+			// Never redirect a URL to itself.
+			if ( '' === $url || trim( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ), '/' ) === trim( (string) wp_parse_url( home_url( '/' . $request ), PHP_URL_PATH ), '/' ) ) {
+				continue;
+			}
+
+			// Prefer the post in the visitor's language when translations share an old permalink.
+			if ( '' === $language || 'term' === $old['type']
+				|| $this->post_language( $old['id'], (string) get_post_type( $old['id'] ) ) === $language
+			) {
+				return $this->url_with_page_number( $url );
+			}
+
+			if ( '' === $fallback ) {
+				$fallback = $this->url_with_page_number( $url );
+			}
+		}
+
+		return $fallback;
+	}
+
+	/**
+	 * Add the page number taken off the request to a full URL.
+	 *
+	 * @since 3.5.0
+	 * @access private
+	 *
+	 * @param string $url Full URL, possibly with a query string.
+	 *
+	 * @return string URL with /page/N/ before any query string.
+	 */
+	private function url_with_page_number( $url ) {
+		$query = strstr( $url, '?' );
+		$path  = false === $query ? $url : substr( $url, 0, -strlen( $query ) );
+
+		return $this->add_page_number( $path ) . ( false === $query ? '' : $query );
+	}
+
+	/**
+	 * Append the request's query string to a URL that may already have one.
+	 *
+	 * @since 3.5.0
+	 * @access private
+	 *
+	 * @param string       $url   Full URL.
+	 * @param string|false $query Query string starting with `?`, or false.
+	 *
+	 * @return string URL with the query string.
+	 */
+	private function with_query( $url, $query ) {
+		if ( ! is_string( $query ) || '?' === $query ) {
+			return $url;
+		}
+
+		return false === strpos( $url, '?' ) ? $url . $query : $url . '&' . substr( $query, 1 );
+	}
+
+	/**
 	 * Action to redirect to the custom permalink.
 	 *
 	 * @since 0.1.0
@@ -1375,6 +1471,16 @@ class Custom_Permalinks_Frontend {
 		$avoid_redirect = apply_filters( 'custom_permalinks_avoid_redirect', $request );
 		if ( is_bool( $avoid_redirect ) && $avoid_redirect ) {
 			return;
+		}
+
+		// Only a URL nothing else claims can be an old permalink, so the live owner wins.
+		if ( is_404() ) {
+			$old_target = $this->old_permalink_target( $request );
+			if ( '' !== $old_target ) {
+				nocache_headers();
+				wp_safe_redirect( $this->with_query( $old_target, strstr( $this->request_uri, '?' ) ), 301 );
+				exit( 0 );
+			}
 		}
 
 		$custom_permalink   = '';
