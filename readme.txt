@@ -149,6 +149,16 @@ add_filter( 'custom_permalinks_avoid_redirect', function( $permalink ) {
 
 See the [Advanced Customization and Filters section on GitHub](https://github.com/samiahmedsiddiqui/custom-permalinks#advanced-customization-and-filters) for this and other available filters.
 
+= Can my code run when a custom permalink changes? =
+
+Yes. Custom Permalinks fires `custom_permalinks_post_permalink_changed` and `custom_permalinks_term_permalink_changed` after a post's or term's custom permalink is added, changed or removed, including when the post or term is deleted. Each passes the ID, the old permalink and the new permalink; the old one is empty when a permalink was added, and the new one is empty when it was removed:
+
+`
+add_action( 'custom_permalinks_post_permalink_changed', function( $post_id, $old_permalink, $new_permalink ) {
+	error_log( "Post $post_id moved from /$old_permalink to /$new_permalink" );
+}, 10, 3 );
+`
+
 = What happens to my custom permalinks if I deactivate or uninstall the plugin? =
 
 Deactivating the plugin keeps all your saved custom permalinks in the database — reactivating it restores them immediately. Uninstalling (deleting) the plugin permanently removes all saved custom permalinks and plugin settings, and your URLs will revert to WordPress' default permalink structure.
