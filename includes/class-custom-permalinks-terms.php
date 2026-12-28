@@ -388,12 +388,18 @@ final class Custom_Permalinks_Terms {
 	 * @return void
 	 */
 	public static function delete( $term_id ) {
-		$term_id = (int) $term_id;
+		$term_id  = (int) $term_id;
+		$has_meta = '' !== (string) get_term_meta( $term_id, self::META_KEY, true );
 		delete_term_meta( $term_id, self::META_KEY );
 
 		$table = self::get_table();
 		foreach ( $table as $link => $info ) {
 			if ( isset( $info['id'] ) && $info['id'] === $term_id ) {
+				// Not migrated yet, so no meta change recorded the old permalink.
+				if ( ! $has_meta ) {
+					Custom_Permalinks_Redirects::record( 'term', $term_id, (string) $link, '' );
+				}
+
 				unset( $table[ $link ] );
 				update_option( self::TABLE_OPTION, $table );
 				break;

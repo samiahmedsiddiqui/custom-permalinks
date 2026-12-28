@@ -74,6 +74,14 @@ class Custom_Permalinks_Admin {
 			'cp-taxonomy-permalinks',
 			array( $this, 'taxonomy_permalinks_page' )
 		);
+		$redirects_hook           = add_submenu_page(
+			'cp-post-permalinks',
+			__( 'Redirects', 'custom-permalinks' ),
+			__( 'Redirects', 'custom-permalinks' ),
+			Custom_Permalinks_Redirects_Table::CAPABILITY,
+			Custom_Permalinks_Redirects_Table::SLUG,
+			array( $this, 'redirects_page' )
+		);
 		$post_settings_page       = add_submenu_page(
 			'cp-post-permalinks',
 			__( 'Custom Permalinks Settings', 'custom-permalinks' ),
@@ -102,6 +110,10 @@ class Custom_Permalinks_Admin {
 		add_action(
 			'load-' . $taxonomy_permalinks_hook,
 			'Custom_Permalinks_Taxonomies_Table::instance'
+		);
+		add_action(
+			'load-' . $redirects_hook,
+			'Custom_Permalinks_Redirects_Table::instance'
 		);
 		add_action(
 			'admin_print_styles-' . $post_settings_page,
@@ -164,6 +176,20 @@ class Custom_Permalinks_Admin {
 	 */
 	public function taxonomy_permalinks_page() {
 		Custom_Permalinks_Taxonomies_Table::output();
+
+		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
+	}
+
+	/**
+	 * Shows the Redirects page.
+	 *
+	 * @since 3.5.0
+	 * @access public
+	 *
+	 * @return void
+	 */
+	public function redirects_page() {
+		Custom_Permalinks_Redirects_Table::output();
 
 		add_filter( 'admin_footer_text', array( $this, 'admin_footer_text' ), 1 );
 	}

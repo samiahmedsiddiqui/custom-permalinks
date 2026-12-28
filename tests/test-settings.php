@@ -25,6 +25,7 @@ class Test_Settings extends Custom_Permalinks_TestCase {
 	public function test_defaults_match_previous_behavior() {
 		$this->assertSame( Custom_Permalinks_Settings::defaults(), Custom_Permalinks_Settings::all() );
 		$this->assertTrue( Custom_Permalinks_Settings::get( 'prefix_match' ) );
+		$this->assertTrue( Custom_Permalinks_Settings::get( 'redirect_old_permalinks' ) );
 		$this->assertSame( Custom_Permalinks_Settings::SLASH_KEEP, Custom_Permalinks_Settings::get( 'trailing_slash' ) );
 	}
 
@@ -43,6 +44,7 @@ class Test_Settings extends Custom_Permalinks_TestCase {
 		$this->assertTrue( $settings['allow_caps'] );
 		$this->assertFalse( $settings['allow_accents'] );
 		$this->assertFalse( $settings['prefix_match'] );
+		$this->assertFalse( $settings['redirect_old_permalinks'] );
 		$this->assertSame( Custom_Permalinks_Settings::SLASH_KEEP, $settings['trailing_slash'] );
 		$this->assertArrayNotHasKey( 'unknown', $settings );
 	}

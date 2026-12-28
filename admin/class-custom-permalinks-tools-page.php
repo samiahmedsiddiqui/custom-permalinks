@@ -286,6 +286,7 @@ final class Custom_Permalinks_Tools_Page {
 		$reasons = array(
 			'trailing_slash' => __( 'it differs from the custom permalink only by the trailing slash', 'custom-permalinks' ),
 			'original'       => __( 'it is the post\'s original WordPress URL, which redirects to its custom permalink', 'custom-permalinks' ),
+			'old_permalink'  => __( 'it is an old custom permalink, which redirects to the current URL', 'custom-permalinks' ),
 		);
 		if ( $result['redirect'] ) {
 			$redirect = sprintf(
