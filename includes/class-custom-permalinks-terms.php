@@ -363,7 +363,8 @@ final class Custom_Permalinks_Terms {
 			);
 		}
 
-		self::delete( $term_id );
+		$previous = (string) self::get_permalink( $term_id );
+		self::remove( $term_id );
 		update_term_meta( $term_id, self::META_KEY, $permalink );
 
 		$table               = self::get_table();
@@ -373,6 +374,7 @@ final class Custom_Permalinks_Terms {
 			'slug' => $slug,
 		);
 		update_option( self::TABLE_OPTION, $table );
+		Custom_Permalinks_Changes::term_changed( $term_id, $previous, $permalink );
 
 		return true;
 	}
@@ -389,6 +391,26 @@ final class Custom_Permalinks_Terms {
 	 */
 	public static function delete( $term_id ) {
 		$term_id  = (int) $term_id;
+		$previous = (string) self::get_permalink( $term_id );
+		if ( '' === $previous ) {
+			$previous = Custom_Permalinks_Changes::deleted_term_permalink( $term_id );
+		}
+
+		self::remove( $term_id );
+		Custom_Permalinks_Changes::term_changed( $term_id, $previous, '' );
+	}
+
+	/**
+	 * Remove a term's custom permalink from term meta and the old option.
+	 *
+	 * @since 3.5.0
+	 * @access private
+	 *
+	 * @param int $term_id Term ID.
+	 *
+	 * @return void
+	 */
+	private static function remove( $term_id ) {
 		$has_meta = '' !== (string) get_term_meta( $term_id, self::META_KEY, true );
 		delete_term_meta( $term_id, self::META_KEY );
 

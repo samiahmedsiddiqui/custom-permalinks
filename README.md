@@ -228,6 +228,24 @@ add_filter( 'custom_permalink_before_saving', 'custom_permalinks_permalink_befor
 
 ---
 
+### Run Code When a Custom Permalink Changes
+
+`custom_permalinks_post_permalink_changed` and `custom_permalinks_term_permalink_changed` fire after a post's or term's custom permalink is added, changed or removed, including when the post or term is deleted. The old permalink is empty when one was added, and the new one is empty when it was removed. Moving term permalinks from the old option to term meta doesn't fire them.
+
+```php
+function my_log_permalink_change( $post_id, $old_permalink, $new_permalink ) {
+	error_log( sprintf( 'Post %d moved from /%s to /%s', $post_id, $old_permalink, $new_permalink ) );
+}
+add_action( 'custom_permalinks_post_permalink_changed', 'my_log_permalink_change', 10, 3 );
+
+function my_log_term_permalink_change( $term_id, $old_permalink, $new_permalink ) {
+	error_log( sprintf( 'Term %d moved from /%s to /%s', $term_id, $old_permalink, $new_permalink ) );
+}
+add_action( 'custom_permalinks_term_permalink_changed', 'my_log_term_permalink_change', 10, 3 );
+```
+
+---
+
 ### Allow Accented Letters in Permalinks
 
 Enable the use of accented characters in permalinks:
