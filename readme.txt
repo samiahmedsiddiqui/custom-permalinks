@@ -4,7 +4,7 @@ Tags: permalink, custom url, slug, redirect, seo
 Requires at least: 5.9
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 3.4.1
+Stable tag: 3.5.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -182,6 +182,15 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 == Changelog ==
 
+= 3.5.0 - Dec 28, 2026 =
+
+* Enhancement:
+  * [Old custom permalinks now redirect](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/222) to the current URL with a 301 when a post's or term's custom permalink is changed or removed, keeping the page number and query string. Only a published post's permalink is kept, up to 20 per post or term, and a post or term currently using the URL always takes priority over a redirect. Changing a permalink back to an old one removes that redirect.
+  * New **Custom Permalinks > Redirects** page listing every old permalink and where it redirects, with search and bulk delete. The post and term edit screens also list their old permalinks.
+  * Added **Redirect old permalinks** to the General tab of the Settings page, on by default. Turn it off if another plugin manages your redirects; old permalinks saved so far are kept. The `custom_permalinks_redirect_old_permalinks` filter takes priority.
+  * The URL tester shows when a URL redirects because it is an old permalink, and the system report and Site Health show whether these redirects are on and whether another active plugin also creates redirects.
+  * [Added the `custom_permalinks_post_permalink_changed` and `custom_permalinks_term_permalink_changed` actions](https://github.com/samiahmedsiddiqui/custom-permalinks/issues/223), which run after a custom permalink is added, changed or removed, with the old and new permalink.
+
 = 3.4.1 - Dec 8, 2026 =
 
 * Security:
@@ -272,6 +281,9 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * For the changelog of earlier versions, please refer to the separate changelog.txt file.
 
 == Upgrade Notice ==
+
+= 3.5.0 =
+Recommended update: when you change or remove a custom permalink, the old URL now redirects to the current one instead of returning a 404. Manage these on the new Redirects page, or turn them off in Settings.
 
 = 3.4.1 =
 Security update: users with the Contributor role or above could read the custom permalinks of posts they cannot edit, including private and unpublished ones. Update now.
