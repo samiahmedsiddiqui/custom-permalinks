@@ -102,6 +102,56 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A permalink only matches longer URLs that continue after a slash.
+	 *
+	 * @dataProvider data_prefix_permalinks
+	 *
+	 * @param string $permalink Custom permalink.
+	 */
+	public function test_prefix_match_ends_at_slash( $permalink ) {
+		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
+		$this->set_post_permalink( $post_id, $permalink );
+
+		$match = Custom_Permalinks_Frontend::test_url( home_url( '/shop/cart/' ) )['match'];
+		$this->assertSame( $post_id, $match['object']['id'] );
+		$this->assertFalse( $match['exact'] );
+
+		foreach ( array( '/shopping/', '/shop-sale/', '/shopping/cart/' ) as $path ) {
+			$this->assertNull( Custom_Permalinks_Frontend::test_url( home_url( $path ) )['match'], $path );
+		}
+	}
+
+	/**
+	 * The same permalink with and without a trailing slash.
+	 *
+	 * @return array[]
+	 */
+	public function data_prefix_permalinks() {
+		return array(
+			'no trailing slash' => array( 'shop' ),
+			'trailing slash'    => array( 'shop/' ),
+		);
+	}
+
+	/**
+	 * A pending post's short permalink doesn't take over a page.
+	 */
+	public function test_short_pending_permalink_does_not_take_over_page() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'about',
+			)
+		);
+		$post_id = self::factory()->post->create( array( 'post_status' => 'pending' ) );
+		$this->set_post_permalink( $post_id, 'a' );
+
+		$this->go_to( home_url( '/about/' ) );
+
+		$this->assertSame( $page_id, get_queried_object_id() );
+	}
+
+	/**
 	 * A multibyte custom permalink still matches with an endpoint appended.
 	 */
 	public function test_multibyte_permalink_matches_with_endpoint() {
@@ -293,6 +343,7 @@ class Test_Post_Permalinks extends Custom_Permalinks_TestCase {
 	 * @return string Saved custom permalink.
 	 */
 	private function save_requested_permalink( $post_id, $permalink ) {
+		$this->log_in( 'administrator' );
 		$_REQUEST['custom_permalink'] = $permalink;
 		try {
 			wp_update_post(

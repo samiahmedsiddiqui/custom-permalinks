@@ -484,7 +484,8 @@ class Custom_Permalinks_Frontend {
 
 	/**
 	 * Search the longest permalink in the posts table that the request starts
-	 * with, e.g. a permalink followed by an endpoint.
+	 * with, e.g. a permalink followed by an endpoint. The permalink must end at
+	 * a slash in the request, so `shop` matches `shop/cart` but not `shopping`.
 	 *
 	 * @since 3.3.2
 	 * @access private
@@ -513,13 +514,13 @@ class Custom_Permalinks_Frontend {
 					"SELECT p.ID, pm.meta_value, p.post_type, p.post_status FROM $wpdb->posts AS p " .
 					" LEFT JOIN $wpdb->postmeta AS pm ON (p.ID = pm.post_id) WHERE " .
 					" meta_key = 'custom_permalink' AND meta_value != '' AND " .
-					' ( LOWER(meta_value) = LEFT(LOWER(%s), CHAR_LENGTH(meta_value)) OR ' .
-					'   LOWER(meta_value) = LEFT(LOWER(%s), CHAR_LENGTH(meta_value)) ) ' .
+					" ( ( SUBSTRING(meta_value, -1) = '/' AND LOWER(meta_value) = LEFT(LOWER(%s), CHAR_LENGTH(meta_value)) ) OR " .
+					"   LOWER(CONCAT(meta_value, '/')) = LEFT(LOWER(%s), CHAR_LENGTH(meta_value) + 1) ) " .
 					"  AND post_status != 'trash' AND post_type != 'nav_menu_item'" .
 					' ORDER BY CHAR_LENGTH(meta_value) DESC, ' .
 					" FIELD(post_status,'publish','private','pending','draft','auto-draft','inherit')," .
 					" FIELD(post_type,'post','page'), p.ID ASC LIMIT 1",
-					$requested_url,
+					$requested_url . '/',
 					$requested_url . '/'
 				)
 			);
@@ -659,6 +660,47 @@ class Custom_Permalinks_Frontend {
 		}
 
 		return $exclude;
+	}
+
+	/**
+	 * Check whether WordPress itself serves a path, so no permalink may use it.
+	 *
+	 * @since 3.5.1
+	 * @access public
+	 *
+	 * @param string $path Path relative to the home URL, encoded or not.
+	 *
+	 * @return bool
+	 */
+	public static function is_reserved_path( $path ) {
+		$path = strtolower( trim( preg_replace( '@/+@', '/', rawurldecode( $path ) ), '/' ) );
+		if ( 0 === strpos( $path, 'index.php/' ) ) {
+			$path = substr( $path, strlen( 'index.php/' ) );
+		}
+
+		if ( '' === $path ) {
+			return false;
+		}
+
+		/**
+		 * Filters the paths that custom permalinks can't use. Paths below them are reserved too.
+		 *
+		 * @since 3.5.1
+		 *
+		 * @param string[] $reserved Paths relative to the home URL.
+		 */
+		$reserved = (array) apply_filters(
+			'custom_permalinks_reserved_paths',
+			array( rest_get_url_prefix(), 'robots.txt', 'favicon.ico', 'wp-sitemap.xml' )
+		);
+		foreach ( $reserved as $reserved_path ) {
+			$reserved_path = strtolower( trim( (string) $reserved_path, '/' ) );
+			if ( '' !== $reserved_path && 0 === strpos( $path . '/', $reserved_path . '/' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -873,8 +915,19 @@ class Custom_Permalinks_Frontend {
 		$found_permalink   = '';
 		$permalink_matched = false;
 		$request_no_slash  = preg_replace( '@/+@', '/', trim( $request, '/' ) );
-		$posts             = $this->query_post_current_language( $request_no_slash );
 
+		// Checked here too, as a saved or shorter permalink could still match.
+		if ( self::is_reserved_path( $request_no_slash ) ) {
+			return array(
+				'request'         => $request,
+				'found_permalink' => '',
+				'original_url'    => null,
+				'exact'           => false,
+				'object'          => null,
+			);
+		}
+
+		$posts = $this->query_post_current_language( $request_no_slash );
 		if ( $posts ) {
 			$found_permalink = rawurldecode( $posts[0]->meta_value );
 			$object          = array(
@@ -1763,7 +1816,11 @@ class Custom_Permalinks_Frontend {
 		}
 
 		$customized_permalink = preg_replace( '@/+@', '/', trim( rawurldecode( $customized_permalink ), '/' ) );
-		$posts                = $this->query_post_current_language( $customized_permalink );
+		if ( self::is_reserved_path( $customized_permalink ) ) {
+			return $permalink;
+		}
+
+		$posts = $this->query_post_current_language( $customized_permalink );
 		if ( is_array( $posts ) && ! empty( $posts ) ) {
 			if ( 'draft' === $posts[0]->post_status
 				|| 'pending' === $posts[0]->post_status

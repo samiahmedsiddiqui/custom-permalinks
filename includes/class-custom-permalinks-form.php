@@ -13,6 +13,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Class that shows permalink form on edit post/category and saves it.
  */
 class Custom_Permalinks_Form {
+
+	/**
+	 * Nonce action prefix for the post form, followed by the post ID.
+	 *
+	 * Post and term IDs overlap, so each form needs its own action.
+	 *
+	 * @var string
+	 */
+	const POST_NONCE_ACTION = 'custom-permalinks-edit-post_';
+
+	/**
+	 * Nonce action prefix for the term form, followed by the term ID or taxonomy.
+	 *
+	 * @var string
+	 */
+	const TERM_NONCE_ACTION = 'custom-permalinks-edit-term_';
+
 	/**
 	 * Option holding the post types turned off on the settings page.
 	 *
@@ -654,7 +671,7 @@ class Custom_Permalinks_Form {
 		if ( isset( $_REQUEST['_custom_permalinks_post_nonce'] )
 			&& isset( $_REQUEST['custom_permalink'] )
 		) {
-			$action = 'custom-permalinks_' . $post_id;
+			$action = self::POST_NONCE_ACTION . $post_id;
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			if ( ! wp_verify_nonce( $_REQUEST['_custom_permalinks_post_nonce'], $action ) ) {
@@ -686,7 +703,7 @@ class Custom_Permalinks_Form {
 		 * the same request, so writing back to `$_REQUEST` here would leak
 		 * one post's permalink into the next post processed in that request.
 		 */
-		$requested_permalink = isset( $_REQUEST['custom_permalink'] )
+		$requested_permalink = isset( $_REQUEST['custom_permalink'] ) && current_user_can( 'edit_post', $post_id )
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			? $_REQUEST['custom_permalink']
 			: null;
@@ -746,6 +763,11 @@ class Custom_Permalinks_Form {
 				$post_id,
 				$language_code
 			);
+
+			// Keep the previous permalink rather than take over a WordPress URL.
+			if ( Custom_Permalinks_Frontend::is_reserved_path( $permalink ) ) {
+				return;
+			}
 
 			update_post_meta( $post_id, 'custom_permalink', $permalink );
 
@@ -1120,14 +1142,14 @@ class Custom_Permalinks_Form {
 
 		if ( $render_containers ) {
 			wp_nonce_field(
-				'custom-permalinks_' . $id,
+				self::TERM_NONCE_ACTION . $id,
 				'_custom_permalinks_term_nonce',
 				false,
 				true
 			);
 		} else {
 			wp_nonce_field(
-				'custom-permalinks_' . $id,
+				self::POST_NONCE_ACTION . $id,
 				'_custom_permalinks_post_nonce',
 				false,
 				true
@@ -1315,14 +1337,20 @@ class Custom_Permalinks_Form {
 	public function save_term( $term_id ) {
 		$term = get_term( $term_id );
 
-		if ( ! isset( $_REQUEST['custom_permalink'] )
+		if ( ! $term instanceof WP_Term
+			|| ! isset( $_REQUEST['custom_permalink'] )
 			|| ! isset( $_REQUEST['_custom_permalinks_term_nonce'] )
 		) {
 			return;
 		}
 
-		$action1 = 'custom-permalinks_' . $term_id;
-		$action2 = 'custom-permalinks_' . $term->taxonomy;
+		// Users who can only assign terms may still create tags, e.g. over REST.
+		if ( ! current_user_can( 'edit_term', $term_id ) ) {
+			return;
+		}
+
+		$action1 = self::TERM_NONCE_ACTION . $term_id;
+		$action2 = self::TERM_NONCE_ACTION . $term->taxonomy;
 		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 		if ( ! wp_verify_nonce( $_REQUEST['_custom_permalinks_term_nonce'], $action1 )
@@ -1333,58 +1361,53 @@ class Custom_Permalinks_Form {
 		// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
-		if ( isset( $term ) && isset( $term->taxonomy ) ) {
-			$taxonomy_name = $term->taxonomy;
-			if ( 'category' === $taxonomy_name || 'post_tag' === $taxonomy_name ) {
-				if ( 'post_tag' === $taxonomy_name ) {
-					$taxonomy_name = 'tag';
-				}
+		$taxonomy_name = $term->taxonomy;
+		if ( 'category' === $taxonomy_name || 'post_tag' === $taxonomy_name ) {
+			if ( 'post_tag' === $taxonomy_name ) {
+				$taxonomy_name = 'tag';
+			}
 
-				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-				$new_permalink = ltrim(
-					stripcslashes( $_REQUEST['custom_permalink'] ),
-					'/'
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			$new_permalink = ltrim(
+				stripcslashes( $_REQUEST['custom_permalink'] ),
+				'/'
+			);
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+
+			if ( empty( $new_permalink ) ) {
+				return;
+			}
+
+			$cp_frontend   = new Custom_Permalinks_Frontend();
+			$old_permalink = $cp_frontend->original_term_link( $term_id );
+			if ( $new_permalink === $old_permalink ) {
+				return;
+			}
+
+			$language_code = '';
+			if ( isset( $term->term_taxonomy_id ) ) {
+				$term_type = $term->taxonomy;
+
+				$language_code = apply_filters(
+					'wpml_element_language_code',
+					null,
+					array(
+						'element_id'   => $term->term_taxonomy_id,
+						'element_type' => $term_type,
+					)
 				);
-				// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			}
 
-				if ( empty( $new_permalink ) ) {
-					return;
-				}
+			$permalink = $this->sanitize_permalink( $new_permalink, $language_code );
+			if ( ! $permalink ) {
+				return;
+			}
 
-				$cp_frontend   = new Custom_Permalinks_Frontend();
-				$old_permalink = $cp_frontend->original_term_link( $term_id );
-				if ( $new_permalink === $old_permalink ) {
-					return;
-				}
-
-				$language_code = '';
-				if ( isset( $term->term_taxonomy_id ) ) {
-					$term_type = 'category';
-					if ( isset( $term->taxonomy ) ) {
-						$term_type = $term->taxonomy;
-					}
-
-					$language_code = apply_filters(
-						'wpml_element_language_code',
-						null,
-						array(
-							'element_id'   => $term->term_taxonomy_id,
-							'element_type' => $term_type,
-						)
-					);
-				}
-
-				$permalink = $this->sanitize_permalink( $new_permalink, $language_code );
-				if ( ! $permalink ) {
-					return;
-				}
-
-				$saved = Custom_Permalinks_Terms::save( $term_id, $permalink, $taxonomy_name, $term->slug );
-				if ( is_wp_error( $saved ) ) {
-					Custom_Permalinks_Terms::add_save_error( $saved );
-				}
+			$saved = Custom_Permalinks_Terms::save( $term_id, $permalink, $taxonomy_name, $term->slug );
+			if ( is_wp_error( $saved ) ) {
+				Custom_Permalinks_Terms::add_save_error( $saved );
 			}
 		}
 	}

@@ -56,6 +56,20 @@ abstract class Custom_Permalinks_TestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Log in as a new user.
+	 *
+	 * @param string $role User role.
+	 *
+	 * @return int User ID.
+	 */
+	protected function log_in( $role ) {
+		$user_id = self::factory()->user->create( array( 'role' => $role ) );
+		wp_set_current_user( $user_id );
+
+		return $user_id;
+	}
+
+	/**
 	 * Set a custom permalink for a post.
 	 *
 	 * @param int    $post_id   Post ID.

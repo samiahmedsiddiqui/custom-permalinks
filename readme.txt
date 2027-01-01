@@ -4,7 +4,7 @@ Tags: permalink, custom url, slug, redirect, seo
 Requires at least: 5.9
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 3.5.0
+Stable tag: 3.5.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -182,6 +182,16 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 
 == Changelog ==
 
+= 3.5.1 - Jan 1, 2027 =
+
+* Security:
+  * Saving a category or tag permalink now checks that the user can edit that term, and the post and term forms no longer accept each other's security token. Before, a Contributor could set the permalink of a tag.
+  * Custom permalinks can no longer use paths that WordPress needs: the REST API (`wp-json`), `robots.txt`, `favicon.ico` and `wp-sitemap.xml`, or anything below them. Before, a Contributor could break the REST API this way. Permalinks already saved with these paths are ignored.
+  * A permalink sent while saving a post is only used if the user can edit that post.
+  * A custom permalink now matches a longer URL only after a slash, so `shop` still matches `/shop/cart/` but no longer `/shopping/`. Before, a Contributor could use a short permalink to take over other URLs.
+* Enhancement:
+  * Added the `custom_permalinks_reserved_paths` filter to reserve more paths.
+
 = 3.5.0 - Dec 28, 2026 =
 
 * Enhancement:
@@ -281,6 +291,9 @@ Deactivating the plugin keeps all your saved custom permalinks in the database â
 * For the changelog of earlier versions, please refer to the separate changelog.txt file.
 
 == Upgrade Notice ==
+
+= 3.5.1 =
+Security update: users with the Contributor role could set a tag's custom permalink, and use a custom permalink to break the site's REST API. Update now.
 
 = 3.5.0 =
 Recommended update: when you change or remove a custom permalink, the old URL now redirects to the current one instead of returning a 404. Manage these on the new Redirects page, or turn them off in Settings.

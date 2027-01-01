@@ -156,6 +156,18 @@ class Test_Term_Permalinks extends Custom_Permalinks_TestCase {
 	}
 
 	/**
+	 * A permalink without a trailing slash only matches longer URLs after a slash.
+	 */
+	public function test_prefix_match_ends_at_slash() {
+		$tag = self::factory()->tag->create_and_get();
+		$this->set_term_permalink( $tag, 'shop' );
+
+		$match = Custom_Permalinks_Frontend::test_url( home_url( '/shop/feed/' ) )['match'];
+		$this->assertSame( $tag->term_id, $match['object']['id'] );
+		$this->assertNull( Custom_Permalinks_Frontend::test_url( home_url( '/shopping/' ) )['match'] );
+	}
+
+	/**
 	 * A new term whose default link is another term's custom permalink gets a free slug.
 	 */
 	public function test_new_term_default_link_clash_changes_slug() {

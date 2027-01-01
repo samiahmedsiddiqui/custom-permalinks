@@ -157,6 +157,7 @@ class Test_Settings extends Custom_Permalinks_TestCase {
 		update_option( Custom_Permalinks_Settings::OPTION, array( 'allow_caps' => true ) );
 		$post_id = self::factory()->post->create( array( 'post_name' => 'original-post' ) );
 
+		$this->log_in( 'administrator' );
 		$_REQUEST['custom_permalink'] = 'Mixed/Case/';
 		try {
 			wp_update_post(
