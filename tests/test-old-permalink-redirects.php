@@ -105,6 +105,7 @@ class Test_Old_Permalink_Redirects extends Custom_Permalinks_TestCase {
 		$this->set_post_permalink( $post_id, 'draft/path/' );
 
 		// Publish and change the permalink in one save, as the edit screen does.
+		$this->log_in( 'administrator' );
 		$_REQUEST['custom_permalink'] = 'live/path/';
 		try {
 			wp_update_post(
@@ -128,6 +129,7 @@ class Test_Old_Permalink_Redirects extends Custom_Permalinks_TestCase {
 		$post_id = self::factory()->post->create();
 		$this->set_post_permalink( $post_id, 'first/path/' );
 
+		$this->log_in( 'administrator' );
 		$_REQUEST['custom_permalink'] = 'second/path/';
 		try {
 			wp_update_post(

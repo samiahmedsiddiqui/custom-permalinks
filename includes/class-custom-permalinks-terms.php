@@ -236,14 +236,12 @@ final class Custom_Permalinks_Terms {
 			}
 		}
 
-		// The query is case-insensitive; match case like the option lookup did.
+		// The query is case-insensitive; match case, and only up to a slash.
 		$matches = array();
 		foreach ( $links as $link => $term_id ) {
 			$permalink = rawurldecode( (string) $link );
-			$length    = strlen( $permalink );
-			if ( substr( $request, 0, $length ) === $permalink
-				|| substr( $request . '/', 0, $length ) === $permalink
-			) {
+			$prefix    = '/' === substr( $permalink, -1 ) ? $permalink : $permalink . '/';
+			if ( 0 === strpos( $request . '/', $prefix ) ) {
 				$matches[] = array(
 					'term_id'   => $term_id,
 					'permalink' => $permalink,
@@ -326,12 +324,23 @@ final class Custom_Permalinks_Terms {
 	 * @param string $kind      `category` or `tag`.
 	 * @param string $slug      Term slug.
 	 *
-	 * @return true|WP_Error Error if another term uses the permalink.
+	 * @return true|WP_Error Error if the permalink is reserved or already used.
 	 */
 	public static function save( $term_id, $permalink, $kind, $slug ) {
 		$term_id = (int) $term_id;
 		$path    = trim( $permalink, '/' );
-		$owner   = self::find_custom_owner( $path );
+		if ( Custom_Permalinks_Frontend::is_reserved_path( $path ) ) {
+			return new WP_Error(
+				'custom_permalinks_reserved',
+				sprintf(
+					/* translators: %s: Permalink. */
+					__( 'The permalink "%s" is reserved by WordPress. The previous permalink was kept.', 'custom-permalinks' ),
+					urldecode( $permalink )
+				)
+			);
+		}
+
+		$owner = self::find_custom_owner( $path );
 		if ( ! $owner || $owner === $term_id ) {
 			$owner = self::find_default_link_owner( $path );
 		}

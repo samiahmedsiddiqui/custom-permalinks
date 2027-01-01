@@ -382,6 +382,21 @@ add_filter( 'custom_permalinks_request_ignore', 'custom_permalinks_xml_sitemap_u
 
 ---
 
+### Reserve Paths
+
+Custom permalinks can't use the REST API prefix (`wp-json`), `robots.txt`, `favicon.ico` or `wp-sitemap.xml`, or anything below them. Reserve more paths with:
+
+```php
+function custom_permalinks_reserve_paths( $paths ) {
+	$paths[] = 'feed';
+
+	return $paths;
+}
+add_filter( 'custom_permalinks_reserved_paths', 'custom_permalinks_reserve_paths' );
+```
+
+---
+
 ### Add `PATH_INFO` to `$_SERVER` Variable
 
 Enable `PATH_INFO` to be added to the `$_SERVER` superglobal variable:
